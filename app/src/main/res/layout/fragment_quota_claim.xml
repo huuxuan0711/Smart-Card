@@ -21,8 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:layout_marginBottom="14dp"
+            android:padding="16dp"
             android:background="@drawable/bg_surface">
             <TextView
                 android:id="@+id/claim_state"
@@ -95,7 +94,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 tools:text="@string/claim_expiry"/>
-            <Space android:layout_width="1dp" android:layout_height="14dp"/>
         </LinearLayout>
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/claim_ack"
@@ -111,35 +109,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/claim_connect"
-            app:icon="@drawable/ic_lucide_plug"/>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp"
             android:layout_marginBottom="14dp"
-            android:background="@drawable/bg_badge_teal">
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                app:srcCompat="@drawable/ic_lucide_shield_check"
-                app:tint="@color/rp_teal"
-                android:importantForAccessibility="no"/>
-            <Space android:layout_width="1dp" android:layout_height="10dp"/>
-            <TextView
-                android:id="@+id/claim_reconcile_title"
-                style="@style/Text.ReleasePass.CardTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/claim_reconcile_title"
-                android:textColor="@color/rp_teal"/>
-            <Space android:layout_width="1dp" android:layout_height="6dp"/>
-            <TextView
-                android:id="@+id/claim_reconcile_body"
-                style="@style/Text.ReleasePass.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/claim_reconcile_body"/>
-        </LinearLayout>
+            app:icon="@drawable/ic_lucide_plug"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

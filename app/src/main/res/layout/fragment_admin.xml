@@ -21,36 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/bg_badge_violet">
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                app:srcCompat="@drawable/ic_lucide_shield_check"
-                app:tint="@color/rp_violet"
-                android:importantForAccessibility="no"/>
-            <Space android:layout_width="1dp" android:layout_height="10dp"/>
-            <TextView
-                android:id="@+id/admin_scope_title"
-                style="@style/Text.ReleasePass.CardTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/admin_scope_title"
-                android:textColor="@color/rp_violet"/>
-            <Space android:layout_width="1dp" android:layout_height="6dp"/>
-            <TextView
-                android:id="@+id/admin_scope_body"
-                style="@style/Text.ReleasePass.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/admin_scope_body"/>
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp"
+            android:paddingHorizontal="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <LinearLayout
@@ -59,8 +30,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingTop="16dp"
                 android:id="@+id/admin_members"
                 android:clickable="true"
                 android:focusable="true"
@@ -110,8 +80,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingTop="16dp"
                 android:id="@+id/admin_cards"
                 android:clickable="true"
                 android:focusable="true"
@@ -161,8 +130,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingTop="16dp"
                 android:id="@+id/admin_grants"
                 android:clickable="true"
                 android:focusable="true"
@@ -212,8 +180,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingTop="16dp"
                 android:id="@+id/admin_policy"
                 android:clickable="true"
                 android:focusable="true"
@@ -263,8 +230,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingTop="16dp"
                 android:id="@+id/admin_control"
                 android:clickable="true"
                 android:focusable="true"
@@ -314,8 +280,8 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="16dp"
                 android:id="@+id/admin_audit"
                 android:clickable="true"
                 android:focusable="true"

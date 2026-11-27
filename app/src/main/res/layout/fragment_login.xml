@@ -21,7 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:padding="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <androidx.appcompat.widget.AppCompatImageView
@@ -83,35 +83,6 @@
                 android:layout_height="wrap_content"
                 android:text="@string/login_submit"
                 app:icon="@drawable/ic_lucide_arrow_right"/>
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/bg_badge_teal">
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                app:srcCompat="@drawable/ic_lucide_circle_help"
-                app:tint="@color/rp_teal"
-                android:importantForAccessibility="no"/>
-            <Space android:layout_width="1dp" android:layout_height="10dp"/>
-            <TextView
-                android:id="@+id/login_demo_title"
-                style="@style/Text.ReleasePass.CardTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/login_demo_title"
-                android:textColor="@color/rp_teal"/>
-            <Space android:layout_width="1dp" android:layout_height="6dp"/>
-            <TextView
-                android:id="@+id/login_demo_body"
-                style="@style/Text.ReleasePass.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/login_demo_body"/>
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

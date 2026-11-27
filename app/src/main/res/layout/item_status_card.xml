@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp"
+    android:padding="16dp"
+    android:background="@drawable/bg_surface"
+    android:foreground="?attr/selectableItemBackground"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/list_item_status"
+        style="@style/Text.ReleasePass.Badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        tools:text="@string/artifact_latest"
+        android:layout_marginBottom="14dp"
+        tools:background="@drawable/bg_badge_violet"/>
+    <include layout="@layout/item_list_row_content"/>
+    <TextView
+        android:id="@+id/list_item_detail"
+        style="@style/Text.ReleasePass.Caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        tools:text="@string/artifact_package"/>
+</LinearLayout>

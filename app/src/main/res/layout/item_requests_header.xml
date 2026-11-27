@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/request_filters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:singleSelection="true"
+        app:selectionRequired="true"
+        app:checkedChip="@id/filter_pending"
+        app:chipSpacingHorizontal="8dp">
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filter_all"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/filter_all"
+            android:checkable="true"/>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filter_mine"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/filter_mine"
+            android:checkable="true"/>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/filter_pending"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/filter_pending"
+            android:checkable="true"/>
+    </com.google.android.material.chip.ChipGroup>
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/requests_create"
+        style="@style/Widget.ReleasePass.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/requests_create"
+        app:icon="@drawable/ic_lucide_plus"/>
+    <Space android:layout_width="1dp" android:layout_height="14dp"/>
+</LinearLayout>

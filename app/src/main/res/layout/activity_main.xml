@@ -63,16 +63,9 @@
         android:paddingTop="12dp"
         android:paddingBottom="12dp"
         android:orientation="vertical">
-        <TextView
-            style="@style/Text.ReleasePass.Overline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/demo_notice"
-            android:textColor="@color/rp_teal"/>
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:baselineAligned="false">
@@ -102,7 +95,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="@color/rp_muted"
-            android:text="@string/page_subtitle"/>
+            android:visibility="gone"/>
     </LinearLayout>
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/fragment_container"

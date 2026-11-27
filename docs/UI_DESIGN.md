@@ -6,14 +6,14 @@ Bộ giao diện được dựng trực tiếp trong dự án SmartCard bằng A
 
 Run cấu hình `app` trong Android Studio. Màn hình khởi động là Tổng quan để xem ngay thiết kế. Thanh điều hướng gồm Tổng quan, Yêu cầu, Thẻ, Lịch sử và Thêm.
 
-Đây là bản thiết kế tương tác dùng dữ liệu minh họa, có nhãn trên giao diện. Chưa có login/backend/Card Bridge/runner thực. Các hành động nghiệp vụ không thay đổi dữ liệu, ký, trừ lượt hay cài APK; các màn hình trạng thái thành công là ví dụ tĩnh. Không nhập credential hoặc PIN thật.
+Đây là bản thiết kế tương tác dùng dữ liệu minh họa. Nội dung giao diện dùng nhãn dành cho người dùng; ghi chú phát triển được giữ trong tài liệu này. Chưa có login/backend/Card Bridge/runner thực. Các hành động nghiệp vụ không thay đổi dữ liệu, ký, trừ lượt hay cài APK; các màn hình trạng thái thành công là ví dụ tĩnh. Không nhập credential hoặc PIN thật.
 
 Các màn hình của nhiều vai trò được mở để xem trước; đây không phải cơ chế phân quyền của sản phẩm. Khi tích hợp, backend phải xác định quyền và trạng thái, giao diện chỉ phản ánh kết quả được phép.
 
 ## Cấu trúc
 
 - `app/src/main/res/layout/activity_main.xml`: khung điều hướng, chọn dự án, tiêu đề, container nội dung và bottom navigation.
-- `app/src/main/res/layout/fragment_*.xml`: 39 layout nội dung của Fragment, có thể mở bằng Android Studio Layout Editor.
+- `app/src/main/res/layout/fragment_*.xml`: 39 layout nội dung của Fragment, trong đó 15 màn danh sách dùng RecyclerView và các màn form/chi tiết dùng layout cuộn thông thường.
 - `app/src/main/res/values/styles.xml`, `colors.xml`: typography, palette, nút, input và badge dùng chung.
 - `app/src/main/res/drawable/ic_lucide_*.xml`: icon Lucide 0.468.0 chuyển sang VectorDrawable. Giấy phép ở `THIRD_PARTY_NOTICES.md`.
 - `MainActivity.kt`: Activity chủ, nối bottom navigation với NavController, cập nhật header theo destination và xử lý insets. Navigation Component quản lý lịch sử chuyển màn.
@@ -23,7 +23,7 @@ Các màn hình của nhiều vai trò được mở để xem trước; đây k
 
 ## Phân biệt Activity và Fragment
 
-Có **40 file layout: 1 Activity và 39 layout Fragment**.
+Có **61 file layout: 1 Activity, 39 Fragment và 21 item/header/footer**. Các file `item_*.xml` là phần tử tái sử dụng trong danh sách.
 
 - `activity_main.xml` thuộc `MainActivity`, chứa thương hiệu, chọn dự án, tiêu đề, `FragmentContainerView` và bottom navigation.
 - `fragment_*.xml` là các nội dung của 39 class Fragment cụ thể: `HomeFragment`, `RequestsFragment`, `CardFragment`… Các class này kế thừa `ReleasePassFragment` để dùng chung tương tác của bản thiết kế.
@@ -63,7 +63,7 @@ Tài liệu tham khảo: [Android Navigation releases](https://developer.android
 | Layout | Màn hình | Nội dung |
 | --- | --- | --- |
 | `activity_main.xml` | Activity chủ | Khung điều hướng và FragmentContainerView. |
-| `fragment_login.xml` | Đăng nhập | Bố cục tài khoản, mật khẩu và vào bản xem trước. |
+| `fragment_login.xml` | Đăng nhập | Tài khoản, mật khẩu và nút Đăng nhập; chưa tích hợp xác thực. |
 | `fragment_projects.xml` | Chọn dự án | Dự án được truy cập và vai trò minh họa. |
 | `fragment_home.xml` | Tổng quan | Việc cần duyệt, hạn mức, thẻ và hoạt động gần đây. |
 | `fragment_requests.xml` | Danh sách yêu cầu | Lọc tất cả/của tôi/chờ duyệt và mở chi tiết. |
@@ -74,9 +74,9 @@ Tài liệu tham khảo: [Android Navigation releases](https://developer.android
 | `fragment_approval_group.xml` | Nhóm phê duyệt | Tiến độ, người được giao và điều kiện đủ nhóm. |
 | `fragment_verification.xml` | Kiểm chứng | Tách chữ ký, hash, descriptor, quorum và hiệu lực quyền cài. |
 | `fragment_card.xml` | Thẻ của tôi | Chủ thẻ, trạng thái kết nối và lối vào công cụ thẻ. |
-| `fragment_card_auth.xml` | Xác thực thẻ | Form PIN và hướng dẫn xác thực đúng chủ thẻ. |
+| `fragment_card_auth.xml` | Xác thực thẻ | Form nhập PIN để xác thực thẻ. |
 | `fragment_profile.xml` | Hồ sơ người duyệt | Thông tin nhân viên, chỉnh sửa liên hệ, ảnh và đồng bộ. |
-| `fragment_photo.xml` | Ảnh hồ sơ | Bố cục chọn/chụp ảnh, giới hạn và giải thích upload. |
+| `fragment_photo.xml` | Ảnh hồ sơ | Chọn/chụp ảnh và giới hạn tệp. |
 | `fragment_change_pin.xml` | Đổi PIN | PIN hiện tại, PIN mới và xác nhận. |
 | `fragment_receipts.xml` | Biên nhận trên thẻ | Lô hiện tại, sức chứa, counter và archive. |
 | `fragment_receipt_detail.xml` | Chi tiết biên nhận | Request, hash, counter, challengeId và sao chép bằng chứng. |
@@ -92,7 +92,7 @@ Tài liệu tham khảo: [Android Navigation releases](https://developer.android
 | `fragment_rollback.xml` | Quay lại bản trước | Bản hiện tại/bản đích, lý do và người duyệt. |
 | `fragment_history.xml` | Lịch sử hoạt động | Các lần triển khai, ký và archive. |
 | `fragment_more.xml` | Thêm | Công cụ, tài khoản, quản trị và kết nối. |
-| `fragment_connection.xml` | Kết nối lab | Backend URL, bridge URL và trạng thái pairing. |
+| `fragment_connection.xml` | Kết nối | Máy chủ, dịch vụ thẻ và trạng thái ghép nối. |
 | `fragment_ui_states.xml` | Trạng thái giao diện | Các ca lỗi, chờ đối soát, freeze, UNKNOWN và nâng cấp. |
 | `fragment_admin.xml` | Quản trị | Điều hướng vào các công cụ Admin. |
 | `fragment_members.xml` | Thành viên dự án | Người dùng và vai trò minh họa. |
@@ -102,6 +102,37 @@ Tài liệu tham khảo: [Android Navigation releases](https://developer.android
 | `fragment_policy.xml` | Chính sách phát hành | Môi trường, số người duyệt và phiên bản chính sách. |
 | `fragment_release_control.xml` | Kiểm soát phát hành | Trạng thái dự án, lý do và xác nhận khóa. |
 | `fragment_audit.xml` | Audit | Người thao tác, thay đổi và thời điểm minh họa. |
+
+## Danh sách dùng RecyclerView
+
+Các màn danh sách có một RecyclerView làm vùng cuộn chính, không đặt RecyclerView `wrap_content` trong NestedScrollView. Header/footer và phần dữ liệu được ghép bằng ConcatAdapter; dữ liệu lặp lại được bind bằng ListAdapter và DiffUtil.
+
+| Fragment | Danh sách |
+| --- | --- |
+| `fragment_home.xml` | Yêu cầu cần xử lý và hoạt động gần đây |
+| `fragment_projects.xml` | Các dự án |
+| `fragment_requests.xml` | Yêu cầu theo bộ lọc |
+| `fragment_artifacts.xml` | Các phiên bản APK |
+| `fragment_deployments.xml` | Các job triển khai |
+| `fragment_history.xml` | Hoạt động dự án |
+| `fragment_archives.xml` | Các lô archive |
+| `fragment_receipts.xml` | Biên nhận trên thẻ |
+| `fragment_quota.xml` | Khoản cấp chờ nhận |
+| `fragment_quota_history.xml` | Giao dịch hạn mức |
+| `fragment_members.xml` | Thành viên dự án |
+| `fragment_admin_cards.xml` | Registry thẻ |
+| `fragment_audit.xml` | Sự kiện audit |
+| `fragment_approval_group.xml` | Người được giao duyệt |
+| `fragment_comparison.xml` | Các quyền Android thêm/bớt |
+
+- `PreviewLists.kt`: các collection minh họa, tách khỏi cấu trúc màn hình và action cố định trong `DesignPreview.kt`.
+- `ui/common/PreviewListItem.kt`: dữ liệu hiển thị bất biến, key nhận diện, trạng thái, icon và đích điều hướng.
+- `ui/common/PreviewListAdapter.kt`: ViewHolder tái sử dụng và DiffUtil cập nhật theo dữ liệu.
+- `ui/common/PreviewStaticAdapter.kt`: header/footer trong cùng viewport, gồm bộ lọc, nút hành động và các card thông tin cố định.
+- `item_release_request.xml`, `item_status_card.xml`, `item_icon_row.xml`, `item_permission.xml`: template các dạng hàng. `item_list_row_content.xml` là nội dung icon/tiêu đề dùng chung.
+- `item_<màn>_header/footer.xml`: các phần tĩnh được tách từ XML hiện tại, giữ các chỉnh sửa spacing đã có khi chuyển đổi.
+- Bộ lọc yêu cầu submit danh sách mới vào adapter; không ẩn/hiện các hàng được khai báo cứng trong Fragment XML.
+- Form, menu điều hướng cố định và các bước trạng thái cố định vẫn dùng layout tĩnh.
 
 ## Nguyên tắc thiết kế
 
@@ -115,10 +146,14 @@ Tài liệu tham khảo: [Android Navigation releases](https://developer.android
 
 ## Luồng xem trước
 
-1. Tổng quan → Xem yêu cầu cần duyệt → yêu cầu đầu → Xem và ký duyệt → xác nhận đã xem so sánh → Tiếp tục → xác nhận nội dung → kết nối thẻ.
-2. Thẻ → Hồ sơ / Đổi PIN / Biên nhận / Hạn mức. Cuộn cuối trang Thẻ để xem bố cục nhập PIN.
-3. Thêm → Kho APK / Triển khai / Quản trị / Kết nối lab.
-4. Thêm → Trạng thái giao diện để xem empty, sai PIN, hết hạn PIN, rút thẻ, đối soát, freeze, UNKNOWN và nâng cấp thẻ.
+1. Tổng quan → Xem yêu cầu → yêu cầu đầu → Ký phê duyệt → xác nhận đã xem so sánh → Tiếp tục → xác nhận nội dung → kết nối thẻ.
+2. Thẻ → Hồ sơ / Đổi PIN / Biên nhận / Hạn mức. Thẻ → Xác thực thẻ để nhập PIN.
+3. Thêm → Kho APK / Triển khai / Quản trị / Kết nối.
+Màn `fragment_ui_states` được giữ để kiểm tra các trạng thái, không còn lối vào từ menu Thêm.
+
+## Nội dung giao diện
+
+Đã bỏ banner bản thiết kế, mô tả kỹ thuật/backend/bridge, thẻ hướng dẫn và menu xem thử trạng thái. Tiêu đề phụ chỉ giữ mã yêu cầu hoặc mã triển khai khi cần ngữ cảnh. Nhãn nút và thông báo dùng ngôn ngữ ngắn gọn dành cho người dùng; vẫn giữ giới hạn nhập liệu, xác nhận phê duyệt và cảnh báo tác động. Các hành động chưa được tích hợp báo chưa khả dụng, không báo thành công.
 
 ## Phạm vi còn lại khi tích hợp
 
@@ -129,7 +164,7 @@ Các form chọn ảnh/APK, cấp thẻ, quản trị, runner và mutation hiệ
 ## Kiểm chứng
 
 - Build app và APK instrumentation bằng Gradle/JBR của Android Studio.
-- `NavigationGraphTest`: đi qua đủ 39 destination bằng điều hướng thực, kiểm tra action và lối tắt chéo tab, kiểm tra năm tab, xác nhận so sánh trước ký, khôi phục sau recreate, không giữ PIN, lịch sử riêng từng tab/reselect, lối tắt vào thẳng trang chi tiết và xóa lịch sử khi vào workspace từ đăng nhập.
+- `NavigationGraphTest`: đi qua đủ 39 destination bằng điều hướng thực, kiểm tra action và lối tắt chéo tab, kiểm tra năm tab, xác nhận so sánh trước ký, khôi phục sau recreate, không giữ PIN, lịch sử riêng từng tab/reselect, lối tắt vào thẳng trang chi tiết và xóa lịch sử khi vào workspace từ đăng nhập. Kiểm thử RecyclerView bổ sung bộ lọc theo dữ liệu, danh sách 200 hàng, cuộn tới cuối và xóa trạng thái cũ khi bind lại hàng.
 - Ảnh chụp giao diện thực tế ở `docs/previews/`; kết quả instrumentation ở `instrumentation.txt`.
 - Android lint kiểm tra tài nguyên và tương thích API. Một số cảnh báo typography áp dụng nhầm cho ID có dấu gạch nối; chúng được giữ đúng dữ liệu.
 

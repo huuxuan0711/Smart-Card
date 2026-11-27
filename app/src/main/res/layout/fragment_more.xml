@@ -21,7 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:padding="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <LinearLayout
@@ -30,8 +30,6 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
                 android:id="@+id/more_account"
                 android:clickable="true"
                 android:focusable="true"
@@ -80,7 +78,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:padding="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <LinearLayout
@@ -89,8 +87,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingBottom="16dp"
                 android:id="@+id/more_artifacts"
                 android:clickable="true"
                 android:focusable="true"
@@ -140,8 +137,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingBottom="16dp"
                 android:id="@+id/more_deployments"
                 android:clickable="true"
                 android:focusable="true"
@@ -191,8 +187,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingBottom="16dp"
                 android:id="@+id/more_admin"
                 android:clickable="true"
                 android:focusable="true"
@@ -242,8 +237,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingBottom="16dp"
                 android:id="@+id/more_connection"
                 android:clickable="true"
                 android:focusable="true"
@@ -293,8 +287,6 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
                 android:id="@+id/more_login"
                 android:clickable="true"
                 android:focusable="true"
@@ -338,63 +330,6 @@
                     app:tint="@color/rp_muted"
                     android:importantForAccessibility="no"/>
             </LinearLayout>
-        </LinearLayout>
-        <TextView
-            android:id="@+id/more_demo_roles"
-            style="@style/Text.ReleasePass.Caption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/more_demo_roles"/>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:paddingTop="14dp"
-            android:paddingBottom="14dp"
-            android:id="@+id/more_ui_states"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
-            <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_icon">
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    app:srcCompat="@drawable/ic_lucide_circle_help"
-                    app:tint="@color/rp_teal"
-                    android:importantForAccessibility="no"
-                    android:layout_gravity="center"/>
-            </FrameLayout>
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:layout_marginStart="14dp"
-                android:layout_marginEnd="8dp">
-                <TextView
-                    android:id="@+id/more_ui_states_title"
-                    style="@style/Text.ReleasePass.CardTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/more_ui_states_title"/>
-                <TextView
-                    android:id="@+id/more_ui_states_sub"
-                    style="@style/Text.ReleasePass.Caption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/more_ui_states_sub"/>
-            </LinearLayout>
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                app:srcCompat="@drawable/ic_lucide_chevron_right"
-                app:tint="@color/rp_muted"
-                android:importantForAccessibility="no"/>
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

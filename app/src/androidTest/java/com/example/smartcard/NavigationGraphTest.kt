@@ -3,6 +3,7 @@ package com.example.smartcard
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraph
@@ -12,6 +13,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.example.smartcard.ui.common.PreviewListAdapter
+import com.example.smartcard.ui.common.PreviewListItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -63,17 +66,19 @@ class NavigationGraphTest {
     fun reviewAcknowledgementAndBackStackSurviveRecreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             click(scenario, R.id.home_review)
-            click(scenario, R.id.request_one)
+            RecyclerViewTestSupport.clickItem(scenario, "request_one")
             click(scenario, R.id.detail_sign)
             assertDestination(scenario, R.id.comparisonFragment)
             click(scenario, R.id.comparison_continue)
             assertDestination(scenario, R.id.comparisonFragment)
+            RecyclerViewTestSupport.reveal(scenario, R.id.comparison_ack)
             scenario.step { it.findViewById<MaterialCheckBox>(R.id.comparison_ack).isChecked = true }
             click(scenario, R.id.comparison_continue)
             scenario.recreate()
             assertDestination(scenario, R.id.signFragment)
             scenario.step { it.onBackPressedDispatcher.onBackPressed() }
             assertDestination(scenario, R.id.comparisonFragment)
+            RecyclerViewTestSupport.reveal(scenario, R.id.comparison_ack)
             scenario.step { assertTrue(it.findViewById<MaterialCheckBox>(R.id.comparison_ack).isChecked) }
         }
     }
@@ -102,7 +107,7 @@ class NavigationGraphTest {
     fun tabsRestoreIndependentFlowsAndReselectReturnsToTabStart() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             selectTab(scenario, R.id.nav_requests)
-            click(scenario, R.id.request_one)
+            RecyclerViewTestSupport.clickItem(scenario, "request_one")
             click(scenario, R.id.detail_sign)
             selectTab(scenario, R.id.nav_card)
             click(scenario, R.id.card_pin)
@@ -124,7 +129,7 @@ class NavigationGraphTest {
     @Test
     fun shortcutsSelectTheirTabAndReselectOpensItsStartPage() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            click(scenario, R.id.home_request)
+            RecyclerViewTestSupport.clickItem(scenario, "home_request")
             assertDestination(scenario, R.id.requestDetailFragment)
             scenario.step {
                 assertEquals(R.id.nav_requests, it.findViewById<BottomNavigationView>(R.id.bottom_navigation).selectedItemId)
@@ -133,7 +138,7 @@ class NavigationGraphTest {
             assertDestination(scenario, R.id.requestsFragment)
             selectTab(scenario, R.id.nav_home)
             assertDestination(scenario, R.id.homeFragment)
-            click(scenario, R.id.home_deploy)
+            RecyclerViewTestSupport.clickItem(scenario, "home_deploy")
             assertDestination(scenario, R.id.deploymentDetailFragment)
             scenario.step {
                 assertEquals(R.id.nav_more, it.findViewById<BottomNavigationView>(R.id.bottom_navigation).selectedItemId)
@@ -160,6 +165,66 @@ class NavigationGraphTest {
         }
     }
 
+    @Test
+    fun requestFiltersUpdateAdapterDataAndSurviveReturningToTab() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            selectTab(scenario, R.id.nav_requests)
+            RecyclerViewTestSupport.await(scenario) { rows(it).currentList.map { row -> row.key } == listOf("request_one", "request_two") }
+            click(scenario, R.id.filter_all)
+            RecyclerViewTestSupport.await(scenario) { rows(it).itemCount == 4 }
+            click(scenario, R.id.filter_mine)
+            RecyclerViewTestSupport.await(scenario) { rows(it).currentList.singleOrNull()?.key == "request_draft" }
+            selectTab(scenario, R.id.nav_card)
+            selectTab(scenario, R.id.nav_requests)
+            RecyclerViewTestSupport.await(scenario) { rows(it).currentList.singleOrNull()?.key == "request_draft" }
+            RecyclerViewTestSupport.clickItem(scenario, "request_draft")
+            assertDestination(scenario, R.id.requestFormFragment)
+        }
+    }
+
+    @Test
+    fun longListsRecycleViewsAndRebindingClearsOldRowState() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            selectTab(scenario, R.id.nav_requests)
+            var adapter: PreviewListAdapter? = null
+            lateinit var data: List<PreviewListItem>
+            scenario.step {
+                adapter = rows(it)
+                val sample = checkNotNull(adapter).currentList.first()
+                data = List(200) { index -> sample.copy(key = "stress_$index") }
+                checkNotNull(adapter).submitList(data)
+            }
+            RecyclerViewTestSupport.await(scenario) { rows(it).itemCount == 200 }
+            scenario.step {
+                val recycler = checkNotNull(RecyclerViewTestSupport.recycler(it))
+                assertTrue("Rows must be recycled instead of all 200 being inflated", recycler.childCount in 1..24)
+                recycler.scrollToPosition(200) // One header before the 200 data rows.
+            }
+            RecyclerViewTestSupport.await(scenario) {
+                RecyclerViewTestSupport.recycler(it)?.findViewHolderForAdapterPosition(200)?.itemView?.tag == "stress_199"
+            }
+            scenario.step {
+                data = data.dropLast(1) + data.last().copy(
+                    title = R.string.request_draft_title, status = 0, detail = 0, meta = 0, route = "request_form"
+                )
+                checkNotNull(adapter).submitList(data)
+            }
+            RecyclerViewTestSupport.await(scenario) {
+                val row = RecyclerViewTestSupport.recycler(it)?.findViewHolderForAdapterPosition(200)?.itemView
+                row?.findViewById<TextView>(R.id.list_item_title)?.text == it.getString(R.string.request_draft_title) &&
+                    row.findViewById<View>(R.id.list_item_status).visibility == View.GONE &&
+                    row.findViewById<View>(R.id.list_item_detail).visibility == View.GONE &&
+                    row.findViewById<View>(R.id.list_item_meta).visibility == View.GONE
+            }
+            RecyclerViewTestSupport.clickItem(scenario, "stress_199")
+            assertDestination(scenario, R.id.requestFormFragment)
+        }
+    }
+
+    private fun rows(activity: MainActivity): PreviewListAdapter =
+        (checkNotNull(RecyclerViewTestSupport.recycler(activity)).adapter as ConcatAdapter)
+            .adapters.filterIsInstance<PreviewListAdapter>().single()
+
     private fun ActivityScenario<MainActivity>.step(block: (MainActivity) -> Unit) {
         onActivity {
             block(it)
@@ -169,6 +234,7 @@ class NavigationGraphTest {
     }
 
     private fun click(scenario: ActivityScenario<MainActivity>, id: Int) {
+        RecyclerViewTestSupport.reveal(scenario, id)
         scenario.step { activity ->
             checkNotNull(activity.findViewById<View>(id)) {
                 "Missing ${activity.resources.getResourceEntryName(id)} at ${controller(activity).currentDestination}"

@@ -21,36 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/bg_badge_teal">
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                app:srcCompat="@drawable/ic_lucide_file_text"
-                app:tint="@color/rp_teal"
-                android:importantForAccessibility="no"/>
-            <Space android:layout_width="1dp" android:layout_height="10dp"/>
-            <TextView
-                android:id="@+id/form_role_title"
-                style="@style/Text.ReleasePass.CardTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/form_role_title"
-                android:textColor="@color/rp_teal"/>
-            <Space android:layout_width="1dp" android:layout_height="6dp"/>
-            <TextView
-                android:id="@+id/form_role_body"
-                style="@style/Text.ReleasePass.Small"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/form_role_body"/>
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp"
+            android:padding="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <LinearLayout
@@ -59,7 +30,6 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
                 android:paddingBottom="14dp"
                 android:id="@+id/form_artifact"
                 android:clickable="true"
@@ -188,7 +158,6 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp"
                 style="@style/Widget.ReleasePass.TextInput"
                 android:hint="@string/form_reason_label"
                 app:placeholderText="@string/form_reason_hint">

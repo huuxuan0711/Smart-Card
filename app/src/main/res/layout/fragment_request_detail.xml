@@ -21,7 +21,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:padding="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <TextView
@@ -135,7 +135,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:padding="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <LinearLayout
@@ -144,8 +144,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingBottom="16dp"
                 android:id="@+id/detail_compare"
                 android:clickable="true"
                 android:focusable="true"
@@ -195,8 +194,7 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
+                android:paddingBottom="16dp"
                 android:id="@+id/detail_approvers"
                 android:clickable="true"
                 android:focusable="true"
@@ -246,8 +244,6 @@
                 android:orientation="horizontal"
                 android:baselineAligned="false"
                 android:gravity="center_vertical"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp"
                 android:id="@+id/detail_verify"
                 android:clickable="true"
                 android:focusable="true"

@@ -61,7 +61,10 @@ class MainActivity : AppCompatActivity() {
             val route = AppNavigation.routeFor(destination.id) ?: return@addOnDestinationChangedListener
             val screen = DesignPreview.screens.getValue(route)
             findViewById<TextView>(R.id.page_title).setText(screen.title)
-            findViewById<TextView>(R.id.page_subtitle).setText(screen.subtitle)
+            findViewById<TextView>(R.id.page_subtitle).apply {
+                text = screen.subtitle?.let(::getString)
+                isVisible = screen.subtitle != null
+            }
             findViewById<View>(R.id.back_button).isVisible = destination.id !in AppNavigation.topLevelDestinations
             findViewById<View>(R.id.project_selector).isVisible = destination.id != R.id.loginFragment
             ViewCompat.requestApplyInsets(root)

@@ -8,8 +8,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
-import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.example.smartcard.ui.common.PreviewListAdapter
+import com.example.smartcard.ui.common.PreviewListItem
+import com.example.smartcard.ui.common.PreviewStaticAdapter
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -20,6 +24,8 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
     private var contentView: View? = null
     private val content: View get() = checkNotNull(contentView)
     private val host: MainActivity get() = requireActivity() as MainActivity
+    private val listAdapters = mutableMapOf<String, PreviewListAdapter>()
+    private var comparisonAcknowledged = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val screen = DesignPreview.screens[destination] ?: DesignPreview.screens.getValue("home")
@@ -32,21 +38,55 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
         // Do not let selectable hashes or empty inputs steal focus when opening a page.
         view.isFocusableInTouchMode = true
         view.requestFocus()
-        DesignPreview.samples.forEach { (id, string) -> content.findViewById<TextView>(id)?.setText(string) }
-        DesignPreview.routes.forEach { (id, route) ->
-            content.findViewById<View>(id)?.setOnClickListener { host.navigate(route) }
+        comparisonAcknowledged = savedInstanceState?.getBoolean("comparison_acknowledged") ?: host.comparisonReviewed
+        val sections = PreviewLists.screens[destination]
+        if (sections == null) {
+            bindPreviewContent(view)
+        } else {
+            bindCollections(view as RecyclerView, sections)
         }
-        bindGenericActions()
+    }
+
+    private fun bindCollections(recycler: RecyclerView, sections: List<PreviewLists.Section>) {
+        val adapters = sections.map { section ->
+            when (section) {
+                is PreviewLists.Section.Static -> PreviewStaticAdapter(section.layout, ::bindPreviewContent)
+                is PreviewLists.Section.Rows -> PreviewListAdapter { host.navigate(it) }.also {
+                    listAdapters[section.key] = it
+                    it.submitList(itemsFor(section))
+                }
+            }
+        }
+        recycler.adapter = ConcatAdapter(adapters)
+    }
+
+    private fun itemsFor(section: PreviewLists.Section.Rows): List<PreviewListItem> =
+        if (destination != "requests") section.items else section.items.filter {
+            when (host.requestFilter) {
+                R.id.filter_pending -> it.pending
+                R.id.filter_mine -> it.mine
+                else -> true
+            }
+        }
+
+    private fun bindPreviewContent(root: View) {
+        DesignPreview.samples.forEach { (id, string) -> root.findViewById<TextView>(id)?.setText(string) }
+        DesignPreview.routes.forEach { (id, route) ->
+            root.findViewById<View>(id)?.setOnClickListener { host.navigate(route) }
+        }
+        bindGenericActions(root)
         when (destination) {
-            "login" -> click(R.id.login_submit) {
+            "login" -> click(root, R.id.login_submit) {
                 clearSecrets(content)
                 host.openHome()
             }
-            "requests" -> bindRequestFilters()
+            "requests" -> bindRequestFilters(root)
             "comparison" -> {
-                val acknowledge = content.findViewById<MaterialCheckBox>(R.id.comparison_ack)
-                acknowledge.isChecked = host.comparisonReviewed
-                click(R.id.comparison_continue) {
+                val acknowledge = root.findViewById<MaterialCheckBox>(R.id.comparison_ack) ?: return
+                acknowledge.setOnCheckedChangeListener(null)
+                acknowledge.isChecked = comparisonAcknowledged
+                acknowledge.setOnCheckedChangeListener { _, checked -> comparisonAcknowledged = checked }
+                click(root, R.id.comparison_continue) {
                     if (acknowledge.isChecked) {
                         host.comparisonReviewed = true
                         host.navigate("sign")
@@ -55,34 +95,34 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
                     }
                 }
             }
-            "card" -> click(R.id.card_connect) {
+            "card" -> click(root, R.id.card_connect) {
                 dialog(R.string.connection_unavailable_title, R.string.connection_unavailable_body)
             }
-            "sign" -> click(R.id.sign_connect) {
+            "sign" -> click(root, R.id.sign_connect) {
                 if (content.findViewById<MaterialCheckBox>(R.id.sign_ack).isChecked) {
                     host.navigate("card")
                 } else message(R.string.sign_ack_required)
             }
-            "quota_claim" -> click(R.id.claim_connect) {
+            "quota_claim" -> click(root, R.id.claim_connect) {
                 if (content.findViewById<MaterialCheckBox>(R.id.claim_ack).isChecked) {
                     host.navigate("card")
                 } else message(R.string.sign_ack_required)
             }
-            "change_pin" -> click(R.id.pin_change) { validatePinForm() }
-            "receipt_detail" -> click(R.id.receipt_copy) {
+            "change_pin" -> click(root, R.id.pin_change) { validatePinForm() }
+            "receipt_detail" -> click(root, R.id.receipt_copy) {
                 val clipboard = requireContext().getSystemService(ClipboardManager::class.java)
                 clipboard.setPrimaryClip(ClipData.newPlainText(
                     getString(R.string.evidence_clip_label), getString(R.string.receipt_detail_hash)
                 ))
                 message(R.string.evidence_copied)
             }
-            "receipts" -> click(R.id.receipts_archive) {
+            "receipts" -> click(root, R.id.receipts_archive) {
                 dialog(R.string.archive_dialog_title, R.string.archive_dialog_body)
             }
-            "request_detail" -> click(R.id.detail_reject) {
+            "request_detail" -> click(root, R.id.detail_reject) {
                 dialog(R.string.reject_dialog_title, R.string.reject_dialog_body)
             }
-            "release_control" -> click(R.id.control_freeze) {
+            "release_control" -> click(root, R.id.control_freeze) {
                 val field = content.findViewById<EditText>(R.id.control_reason)
                 if (field.text.isNullOrBlank()) {
                     field.error = getString(R.string.reason_required)
@@ -93,7 +133,7 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
         }
     }
 
-    private fun bindGenericActions() {
+    private fun bindGenericActions(root: View) {
         val actions = intArrayOf(
             R.id.form_save, R.id.form_submit, R.id.profile_save, R.id.profile_sync,
             R.id.photo_choose, R.id.photo_camera, R.id.upload_choose, R.id.prepare_run,
@@ -101,23 +141,18 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
             R.id.admin_card_revoke, R.id.enroll_prepare, R.id.grant_create,
             R.id.policy_edit, R.id.connection_check, R.id.auth_verify
         )
-        actions.forEach { id -> click(id) { dialog(R.string.demo_dialog_title, R.string.demo_dialog_body) } }
+        actions.forEach { id -> click(root, id) { dialog(R.string.demo_dialog_title, R.string.demo_dialog_body) } }
     }
 
-    private fun bindRequestFilters() {
-        val filters = content.findViewById<ChipGroup>(R.id.request_filters)
+    private fun bindRequestFilters(root: View) {
+        val filters = root.findViewById<ChipGroup>(R.id.request_filters) ?: return
+        filters.setOnCheckedStateChangeListener(null)
         filters.check(host.requestFilter)
-        fun applyFilter(id: Int) {
-            content.findViewById<View>(R.id.request_one_container).isVisible = id != R.id.filter_mine
-            content.findViewById<View>(R.id.request_two_container).isVisible = id != R.id.filter_mine
-            content.findViewById<View>(R.id.request_three_container).isVisible = id == R.id.filter_all
-            content.findViewById<View>(R.id.request_draft_container).isVisible = id != R.id.filter_pending
-        }
-        applyFilter(host.requestFilter)
         filters.setOnCheckedStateChangeListener { _, ids ->
             ids.firstOrNull()?.let {
                 host.requestFilter = it
-                applyFilter(it)
+                val rows = PreviewLists.screens.getValue("requests").filterIsInstance<PreviewLists.Section.Rows>().single()
+                listAdapters[rows.key]?.submitList(itemsFor(rows))
             }
         }
     }
@@ -155,8 +190,8 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
         super.onStop()
     }
 
-    private fun click(id: Int, action: () -> Unit) {
-        content.findViewById<View>(id)?.setOnClickListener { action() }
+    private fun click(root: View, id: Int, action: () -> Unit) {
+        root.findViewById<View>(id)?.setOnClickListener { action() }
     }
 
     private fun dialog(title: Int, body: Int) {
@@ -170,8 +205,15 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
 
     override fun onDestroyView() {
         contentView?.let(::clearSecrets)
+        (contentView as? RecyclerView)?.adapter = null
+        listAdapters.clear()
         contentView = null
         super.onDestroyView()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("comparison_acknowledged", comparisonAcknowledged)
+        super.onSaveInstanceState(outState)
     }
 
 }
