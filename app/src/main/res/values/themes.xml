@@ -1,9 +1,16 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.SmartCard" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.SmartCard" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/rp_teal</item>
+        <item name="colorOnPrimary">@color/rp_on_dark</item>
+        <item name="colorSecondary">@color/rp_violet</item>
+        <item name="colorSurface">@color/rp_surface</item>
+        <item name="colorOnSurface">@color/rp_ink</item>
+        <item name="android:colorBackground">@color/rp_background</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowBackground">@color/rp_background</item>
     </style>
-
-    <style name="Theme.SmartCard" parent="Base.Theme.SmartCard" />
+    <style name="Theme.SmartCard" parent="Base.Theme.SmartCard"/>
 </resources>

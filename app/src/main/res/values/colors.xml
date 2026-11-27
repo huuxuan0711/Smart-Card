@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="rp_background">#F4F7F8</color>
+    <color name="rp_surface">#FFFFFF</color>
+    <color name="rp_ink">#173344</color>
+    <color name="rp_muted">#5E717D</color>
+    <color name="rp_teal">#087667</color>
+    <color name="rp_teal_soft">#E5F4EF</color>
+    <color name="rp_navy">#123342</color>
+    <color name="rp_navy_light">#225365</color>
+    <color name="rp_on_dark">#FFFFFF</color>
+    <color name="rp_on_dark_muted">#B8D7DC</color>
+    <color name="rp_line">#E2EAED</color>
+    <color name="rp_amber">#9A5D12</color>
+    <color name="rp_amber_soft">#FFF3DF</color>
+    <color name="rp_red">#B94343</color>
+    <color name="rp_red_soft">#FCECEC</color>
+    <color name="rp_violet">#6661B5</color>
+    <color name="rp_violet_soft">#EFEEFA</color>
+    <color name="rp_neutral">#5A6D79</color>
+    <color name="rp_neutral_soft">#EDF2F4</color>
 </resources>
