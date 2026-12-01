@@ -65,7 +65,7 @@ object RecoveryBinding {
                 path.endsWith("/run")->"deployment_detail"
                 path=="/change-pin"->"change_pin"
                 path.startsWith("/me/profile")->if(path.endsWith("/photo"))"photo" else "profile"
-                path.contains("quota-grants")->if(container.auth.state.value.session?.account?.isAdmin==true)"quota_grants"else"quota"
+                path.contains("quota-grants")->if (container.auth.state.value.session?.account?.isAdmin == true) "quota_grants" else "quota"
                 path.startsWith("/cards/")->"card_detail"
                 path.contains("/members")->"members"
                 path.contains("freeze")->"release_control"

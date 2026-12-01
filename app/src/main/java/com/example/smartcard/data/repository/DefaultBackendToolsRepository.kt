@@ -34,7 +34,7 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
                 val items=(0 until rows.length()).map { index->val row=rows.getJSONObject(index);require(row.getString("project_id")==projectId&&!row.has("balance_before")&&!row.has("balance_after"));publicRecord(row,"type") }
                 BackendDirectory(items,cursor=if(page.isNull("next_cursor"))null else page.getString("next_cursor"))}
             BackendTool.RUNNERS->BackendDirectory(api.rows(s,t,"/runners","name"))
-            BackendTool.KEY_NOTICES,BackendTool.PIN_NOTICES->BackendDirectory(api.rows(s,t,if(tool==BackendTool.KEY_NOTICES)"/cards/key-notices"else"/cards/pin-notices"))
+            BackendTool.KEY_NOTICES,BackendTool.PIN_NOTICES->BackendDirectory(api.rows(s,t,if (tool == BackendTool.KEY_NOTICES) "/cards/key-notices" else "/cards/pin-notices"))
             BackendTool.CARD_KEYS,BackendTool.CARD_ARCHIVES,BackendTool.CARD_PHOTO,BackendTool.REVOCATION_SYNC->{val cards=cards(lease);BackendDirectory(cards.map { BackendRecord(it.id,it.id,mapOf("owner_id" to it.ownerId,"key_version" to it.keyVersion.toString()),it.ownerId,it.status,it.version) },cards)}
             BackendTool.PIN_EVENT->{val cards=cards(lease).filter { it.ownerId==lease.account.id };BackendDirectory(cards.map { BackendRecord(it.id,it.id,emptyMap(),it.ownerId,it.status,it.version) },cards)}
             BackendTool.OWN_QUOTA->BackendDirectory(listOf(publicRecord(JSONObject(api.get(s,t,"/me/quota")),"balance")))
@@ -65,14 +65,14 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
         var body=if(request.action.proof)JSONObject(api.proof(request.action,request.proofBody!!)) else JSONObject()
         val path=when(request.action) {
             BackendAction.CREATE_RUNNER->{body.put("name",f.getValue("name").trim());"/runners"}
-            BackendAction.DISABLE_RUNNER,BackendAction.ROTATE_RUNNER->{body.put("expected_version",record!!.version);"/runners/$id/${if(request.action==BackendAction.DISABLE_RUNNER)"disable"else"rotate-token"}"}
+            BackendAction.DISABLE_RUNNER,BackendAction.ROTATE_RUNNER->{body.put("expected_version",record!!.version);"/runners/$id/${if (request.action == BackendAction.DISABLE_RUNNER) "disable" else "rotate-token"}"}
             BackendAction.START_ENROLLMENT->{body.put("user_id",request.resourceId).put("key_validity_days",f.getValue("key_validity_days").toInt()).put("pin_validity_days",f.getValue("pin_validity_days").toInt());"/cards/enrollments"}
             BackendAction.FINISH_ENROLLMENT->"/cards/enrollments/${apiId(f.getValue("enrollment_id"))}/complete"
             BackendAction.CLAIM_TICKET,BackendAction.COMPLETE_GRANT->{val grant=record!!;val card=directory.cards.single { it.id==grant.fields["card_id"] };own(card,lease.account)
                 if(request.action==BackendAction.CLAIM_TICKET)body.put("card_id",card.id)
                 else require(body.getString("card_id")==card.id&&body.getString("operation_id")==grant.fields["operation_id"])
-                "/quota-grants/$id/${if(request.action==BackendAction.CLAIM_TICKET)"claim"else"complete"}"}
-            BackendAction.ARCHIVE_RECEIPTS,BackendAction.PIN_EVENT->{val card=directory.cards.single { it.id==request.resourceId };own(card,lease.account);"/cards/$id/${if(request.action==BackendAction.PIN_EVENT)"pin-events"else"receipt-archives"}"}
+                "/quota-grants/$id/${if (request.action == BackendAction.CLAIM_TICKET) "claim" else "complete"}"}
+            BackendAction.ARCHIVE_RECEIPTS,BackendAction.PIN_EVENT->{val card=directory.cards.single { it.id==request.resourceId };own(card,lease.account);"/cards/$id/${if (request.action == BackendAction.PIN_EVENT) "pin-events" else "receipt-archives"}"}
             BackendAction.REVOCATION_SYNC->{require(body.getInt("expected_version")==record!!.version);"/cards/$id/revocation-sync"}
             BackendAction.COMPLETE_DECISION->{val challenge=f.getValue("challenge_id");val row=JSONObject(api.get(s,t,"/signing-challenges/${apiId(challenge)}"));approvalApi.challenge(row.toString());val release=releaseApi.detail(s,t,row.getString("request_id"))
                 require(release.projectId==projectId&&lease.account.id in release.approverIds&&release.requesterId!=lease.account.id)

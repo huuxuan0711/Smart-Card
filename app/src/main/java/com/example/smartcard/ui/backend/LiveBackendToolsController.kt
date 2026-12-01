@@ -141,7 +141,7 @@ class LiveBackendToolsController(private val fragment:Fragment,private val route
         val dialog=MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(BackendToolsText.action(action)).setView(content).setNegativeButton(R.string.picker_cancel,null).setPositiveButton(R.string.picker_apply,null).showForView(fragment)
         dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val values=inputs.mapValues { it.value.text.toString().trim() }
-            val request=BackendRequest(action,s.selected,values,if(action.proof&&s.proofReady)"validated"else null,ack?.isChecked==true)
+            val request=BackendRequest(action,s.selected,values,if (action.proof && s.proofReady) "validated" else null,ack?.isChecked==true)
             if(s.account!=null&&BackendRules.command(request,s.account,s.projectId,s.record)){dialog.dismiss();vm.submit(s,action,values,ack?.isChecked==true)}else {inputs.values.forEach {if(it.text.isNullOrBlank()||it.inputType==android.text.InputType.TYPE_CLASS_NUMBER)it.error=fragment.getString(R.string.live_check_fields)};if(ack!=null&&!ack.isChecked)ack.error=fragment.getString(R.string.backend_restore_ack)}
         }
     }

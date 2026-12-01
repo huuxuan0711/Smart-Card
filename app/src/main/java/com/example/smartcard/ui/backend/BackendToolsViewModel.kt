@@ -134,11 +134,11 @@ class BackendToolsViewModel(private val feature:BackendTool?,private val initial
     fun download() {
         val s=state.value;val scope=s.scope ?: return;val tool=s.tool ?: return;val project=s.projectId ?: return
         if(!s.editable||tool !in setOf(BackendTool.ARTIFACTS,BackendTool.CSV))return
-        val file=transfers.temporary(if(tool==BackendTool.CSV)".csv"else".apk")
+        val file=transfers.temporary(if (tool == BackendTool.CSV) ".csv" else ".apk")
         mutable.update { it.copy(busy=true,error=null) }
         work=viewModelScope.launch {
             val response=if(tool==BackendTool.CSV)repository.csv(scope,project,file)else s.record?.let { repository.artifact(scope,project,it,file) } ?: AppResult.Failure(AppFailure("NOT_FOUND",404))
-            when(response){is AppResult.Success->{clearToken();clearExport();exportFile=file;update(scope){it.copy(busy=false,exportReady=true,exportName=if(tool==BackendTool.CSV)"releasepass-history.csv"else"releasepass-${s.record!!.id}.apk",document=null)}}
+            when(response){is AppResult.Success->{clearToken();clearExport();exportFile=file;update(scope){it.copy(busy=false,exportReady=true,exportName=if (tool == BackendTool.CSV) "releasepass-history.csv" else "releasepass-${s.record!!.id}.apk",document=null)}}
                 is AppResult.Failure->{file.delete();failure(scope,response.error)}}
         }
     }
