@@ -14,15 +14,10 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 
-class LoginFragment : Fragment(R.layout.fragment_login) {
+class LoginFragment : Fragment(AppScreens.screens.getValue("login").layout) {
     private lateinit var model: LoginViewModel
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        if (BuildConfig.PREVIEW_MODE) {
-            view.findViewById<View>(R.id.login_server_input).isVisible = false
-            view.findViewById<View>(R.id.login_submit).setOnClickListener { (requireActivity() as MainActivity).openHome() }
-            return
-        }
         val container = (requireActivity().application as ReleasePassApplication).container
         model = ViewModelProvider(this, container.loginFactory)[LoginViewModel::class.java]
         val username = view.findViewById<TextInputEditText>(R.id.login_username)

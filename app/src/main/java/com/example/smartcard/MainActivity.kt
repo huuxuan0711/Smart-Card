@@ -33,33 +33,16 @@ class MainActivity : AppCompatActivity() {
     private var displayedScope: com.example.smartcard.domain.model.ProjectScope? = null
     private lateinit var navigation: BottomNavigationView
     private lateinit var navController: NavController
-    private val reviewedComparisons = linkedSetOf<String>()
-    internal var comparisonReviewed: Boolean
-        get() = isComparisonReviewed(if (::navController.isInitialized) navController.currentBackStackEntry?.arguments else null)
-        set(value) { acknowledgeComparison(if (::navController.isInitialized) navController.currentBackStackEntry?.arguments else null, value) }
-    internal fun isComparisonReviewed(args: Bundle?) = WorkflowContext.comparisonKey(args) in reviewedComparisons
-    internal fun acknowledgeComparison(args: Bundle?, reviewed: Boolean) {
-        val key = WorkflowContext.comparisonKey(args)
-        if (reviewed) reviewedComparisons.add(key) else reviewedComparisons.remove(key)
-    }
-    internal var requestFilter = R.id.filter_pending
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        reviewedComparisons.addAll(savedInstanceState?.getStringArrayList(KEY_COMPARISON).orEmpty())
-        requestFilter = savedInstanceState?.getInt(KEY_FILTER) ?: R.id.filter_pending
-        if (!BuildConfig.PREVIEW_MODE) {
-            val container = (application as ReleasePassApplication).container
-            workspaceModel = ViewModelProvider(this, container.workspaceFactory)[WorkspaceViewModel::class.java]
-        }
+        val container = (application as ReleasePassApplication).container
+        workspaceModel = ViewModelProvider(this, container.workspaceFactory)[WorkspaceViewModel::class.java]
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         navigation = findViewById(R.id.bottom_navigation)
         val navHost = supportFragmentManager.findFragmentById(R.id.fragment_container) as NavHostFragment
         navController = navHost.navController
-        if (!BuildConfig.PREVIEW_MODE) {
-            findViewById<View>(R.id.fragment_container).isVisible = false
-        }
+        findViewById<View>(R.id.fragment_container).isVisible = false
         // The Activity owns insets; Fragment layouts do not apply them again.
         ViewCompat.setOnApplyWindowInsetsListener(navigation) { _, insets -> insets }
         val root = findViewById<View>(R.id.main)
@@ -69,8 +52,7 @@ class MainActivity : AppCompatActivity() {
             )
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            navigation.isVisible = if (BuildConfig.PREVIEW_MODE) navController.currentDestination?.id != R.id.loginFragment && keyboard.bottom == 0
-                else workspaceModel.state.value.selected != null && navController.currentDestination?.id !in setOf(R.id.loginFragment, R.id.projectsFragment) && keyboard.bottom == 0
+            navigation.isVisible = workspaceModel.state.value.selected != null && navController.currentDestination?.id !in setOf(R.id.loginFragment, R.id.projectsFragment) && keyboard.bottom == 0
             findViewById<View>(R.id.brand_header).isVisible = keyboard.bottom == 0 &&
                 resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
             findViewById<View>(R.id.screen_heading).isVisible = keyboard.bottom == 0
@@ -78,7 +60,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         navigation.setupWithNavController(navController)
-        if (!BuildConfig.PREVIEW_MODE) navigation.setOnItemSelectedListener { item ->
+        navigation.setOnItemSelectedListener { item ->
             val route = when (item.itemId) {
                 R.id.nav_home -> "home"; R.id.nav_more -> "more"; R.id.nav_requests -> "requests"; R.id.nav_card -> "card"; else -> "history"
             }
@@ -92,33 +74,28 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.back_button).setOnClickListener { onSupportNavigateUp() }
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val route = AppNavigation.routeFor(destination.id) ?: return@addOnDestinationChangedListener
-            val screen = DesignPreview.screens.getValue(route)
+            val screen = AppScreens.screens.getValue(route)
             findViewById<TextView>(R.id.page_title).setText(screen.title)
-            findViewById<TextView>(R.id.page_subtitle).apply {
-                text = screen.subtitle?.let(::getString)
-                isVisible = BuildConfig.PREVIEW_MODE && screen.subtitle != null
-            }
+            findViewById<View>(R.id.page_subtitle).isVisible = false
             findViewById<View>(R.id.back_button).isVisible = destination.id !in AppNavigation.topLevelDestinations &&
-                (BuildConfig.PREVIEW_MODE || (destination.id != R.id.loginFragment && (destination.id != R.id.projectsFragment || workspaceModel.state.value.selected != null)))
+                destination.id != R.id.loginFragment && (destination.id != R.id.projectsFragment || workspaceModel.state.value.selected != null)
             findViewById<View>(R.id.project_selector).isVisible = destination.id != R.id.loginFragment
-            findViewById<View>(R.id.project_freeze).isVisible = BuildConfig.PREVIEW_MODE && navController.currentBackStackEntry?.arguments?.getBoolean("frozen") == true
+            findViewById<View>(R.id.project_freeze).isVisible = false
             ViewCompat.requestApplyInsets(root)
             // Also guard restored entries and callers using NavController directly.
             // Wait until the current destination dispatch has completed before redirecting.
-            if (!BuildConfig.PREVIEW_MODE) root.post {
+            root.post {
                 if (!isFinishing && !supportFragmentManager.isStateSaved) renderLive(workspaceModel.state.value)
             }
         }
-        if (!BuildConfig.PREVIEW_MODE) {
-            renderLive(workspaceModel.state.value)
-            lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { workspaceModel.state.collect(::renderLive) } }
-        }
+        renderLive(workspaceModel.state.value)
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { workspaceModel.state.collect(::renderLive) } }
         ViewCompat.requestApplyInsets(root)
     }
 
     internal fun navigate(destination: String, arguments: Bundle? = null) {
-        if (!BuildConfig.PREVIEW_MODE && !liveDestinationAllowed(destination)) return
-        if (!BuildConfig.PREVIEW_MODE && isAccountFeature(destination)) {
+        if (!liveDestinationAllowed(destination)) return
+        if (isAccountFeature(destination)) {
             val entry = AppNavigation.destinations.getValue(destination)
             if (navController.currentDestination?.hierarchy?.none { it.id == entry.graph } == true) {
                 val item = navigation.menu.findItem(entry.graph)
@@ -138,16 +115,14 @@ class MainActivity : AppCompatActivity() {
         val currentRoute = navController.currentDestination?.id?.let(AppNavigation::routeFor)
         val args = arguments ?: if (destination in WorkflowContext.requestRoutes && currentRoute in WorkflowContext.requestRoutes)
             navController.currentBackStackEntry?.arguments?.let { Bundle(it) } else null
-        val target = if (BuildConfig.PREVIEW_MODE && destination == "sign" && args?.getString(WorkflowContext.DECISION) != "revoke" &&
-            !isComparisonReviewed(args)) "comparison" else destination
-        val entry = AppNavigation.destinations.getValue(target)
+        val entry = AppNavigation.destinations.getValue(destination)
         if (entry.graph in AppNavigation.tabGraphs &&
             navController.currentDestination?.hierarchy?.none { it.id == entry.graph } == true
         ) {
             // Enter through NavigationUI so shortcuts share exactly the same saved
             // tab stacks as bottom-navigation taps, including the tab's start page.
             NavigationUI.onNavDestinationSelected(navigation.menu.findItem(entry.graph), navController)
-            if (!BuildConfig.PREVIEW_MODE && navController.currentDestination?.hierarchy?.none { it.id == entry.graph } == true) {
+            if (navController.currentDestination?.hierarchy?.none { it.id == entry.graph } == true) {
                 // A restored stack can leave NavigationUI on the previous graph. Resolve scoped actions only after entering their owner.
                 navController.navigate(entry.graph)
             }
@@ -158,9 +133,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun openHome() {
-        if (!BuildConfig.PREVIEW_MODE && workspaceModel.state.value.selected == null) return
-        reviewedComparisons.clear()
-        requestFilter = R.id.filter_pending
+        if (workspaceModel.state.value.selected == null) return
         AppNavigation.tabGraphs.forEach { navController.clearBackStack(it) }
         navController.navigate(R.id.action_enter_workspace)
     }
@@ -193,7 +166,7 @@ class MainActivity : AppCompatActivity() {
         navigate("request_detail", Bundle().apply { putString("request_id", id) })
     }
     override fun onSupportNavigateUp(): Boolean {
-        if (!BuildConfig.PREVIEW_MODE && (navController.currentDestination?.id == R.id.loginFragment ||
+        if ((navController.currentDestination?.id == R.id.loginFragment ||
             navController.currentDestination?.id == R.id.projectsFragment && workspaceModel.state.value.selected == null)) return false
         return navController.navigateUp() || super.onSupportNavigateUp()
     }
@@ -212,7 +185,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun clearWorkspaceStack() {
-        reviewedComparisons.clear(); requestFilter = R.id.filter_pending
         AppNavigation.tabGraphs.forEach { navController.clearBackStack(it) }
     }
 
@@ -249,20 +221,12 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.requestApplyInsets(findViewById(R.id.main))
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putStringArrayList(KEY_COMPARISON, ArrayList(reviewedComparisons))
-        outState.putInt(KEY_FILTER, requestFilter)
-        super.onSaveInstanceState(outState)
-    }
-
     override fun onStop() {
-        if (!BuildConfig.PREVIEW_MODE && !isChangingConfigurations) (application as ReleasePassApplication).container.bridge.invalidateAuthentication()
+        if (!isChangingConfigurations) (application as ReleasePassApplication).container.bridge.invalidateAuthentication()
         super.onStop()
     }
 
     private companion object {
         val liveRoutes = setOf("home", "projects", "more", "backend_tools") + com.example.smartcard.ui.releases.LiveReleaseController.routes + com.example.smartcard.ui.approvals.LiveApprovalController.routes + com.example.smartcard.ui.quota.LiveQuotaController.routes + com.example.smartcard.ui.deployments.LiveDeploymentController.routes + com.example.smartcard.ui.account.LiveAccountController.routes
-        const val KEY_COMPARISON = "design_comparison_reviewed"
-        const val KEY_FILTER = "design_request_filter"
     }
 }

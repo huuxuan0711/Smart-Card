@@ -17,6 +17,8 @@
         android:paddingEnd="22dp"
         android:paddingTop="8dp"
         android:paddingBottom="28dp">
+        <include layout="@layout/view_account_status"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/account_pin_connect" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/approval_bridge_connect"/>
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

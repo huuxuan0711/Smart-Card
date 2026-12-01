@@ -23,10 +23,7 @@ import kotlinx.coroutines.launch
 class LiveDeploymentController(private val fragment: Fragment, private val route: String) {
     companion object {
         val routes = setOf("history", "deployments", "prepare", "deployment_detail", "rollback")
-        fun layout(route: String) = when (route) {
-            "prepare" -> R.layout.view_live_prepare; "rollback" -> R.layout.view_live_rollback
-            "deployment_detail" -> R.layout.view_live_deployment_detail; else -> R.layout.view_live_deployment_list
-        }
+
     }
     private val host get() = fragment.requireActivity() as MainActivity
     private var runnerDialog: Dialog? = null

@@ -26,7 +26,6 @@ import java.util.Calendar
 class LiveQuotaController(private val fragment: Fragment, private val route: String) {
     companion object {
         val routes = setOf("quota", "quota_history", "quota_claim", "quota_grants", "admin_grant")
-        fun layout(route: String) = when (route) { "admin_grant" -> R.layout.view_live_quota_form; "quota_claim" -> R.layout.view_live_quota_detail; else -> R.layout.view_live_quota_list }
     }
     private val host get() = fragment.requireActivity() as MainActivity
     private val admin get() = route in setOf("quota_grants", "admin_grant") || fragment.arguments?.getBoolean("quota_admin") == true

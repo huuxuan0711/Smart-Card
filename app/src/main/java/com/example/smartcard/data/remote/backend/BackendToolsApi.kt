@@ -9,7 +9,7 @@ import java.security.MessageDigest
 internal fun jsonTree(value:Any?):Any?=when(value){null,JSONObject.NULL->null;is JSONObject->value.keys().asSequence().associateWith { jsonTree(value.get(it)) };is JSONArray->(0 until value.length()).map { jsonTree(value.get(it)) };else->value}
 internal fun publicRecord(row:JSONObject,titleKey:String="id"):BackendRecord {
     require(!row.has("token"))
-    val fields=row.keys().asSequence().filter { key->row.opt(key) !is JSONObject&&row.opt(key) !is JSONArray }.associateWith { key->if(row.isNull(key))"—"else row.get(key).toString() }
+    val fields=row.keys().asSequence().filter { key->row.opt(key) !is JSONObject&&row.opt(key) !is JSONArray }.associateWith { key->if(row.isNull(key))"—" else row.get(key).toString() }
     val id=row.optString("id").ifEmpty { row.optString("transaction_id") }.ifEmpty { row.optString("card_id") }
     return BackendRecord(id,row.optString(titleKey).ifEmpty { id },fields,row.optString("owner_id").ifEmpty { null },row.optString("status").ifEmpty { null },if(row.isNull("version"))null else row.getInt("version"))
 }

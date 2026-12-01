@@ -17,6 +17,7 @@
         android:paddingEnd="22dp"
         android:paddingTop="8dp"
         android:paddingBottom="28dp">
+        <include layout="@layout/view_release_status" />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

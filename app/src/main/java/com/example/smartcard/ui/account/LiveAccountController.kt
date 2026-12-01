@@ -27,7 +27,6 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
     companion object {
         val routes=setOf("admin","members","admin_cards","card_detail","enrollment","policy","release_control","audit","profile","photo","change_pin","receipts","receipt_detail","archives","connection","recovery")
         val accountRoutes=setOf("admin","admin_cards","card_detail","enrollment","audit","profile","photo","receipts","receipt_detail","archives","connection","recovery")
-        fun layout(route:String)=when(route){"profile"->R.layout.view_live_personal_profile;"photo"->R.layout.view_live_personal_photo;"change_pin"->R.layout.view_live_change_pin;else->R.layout.view_live_account_list}
     }
     private val host get()=fragment.requireActivity() as MainActivity
     private val container get()=(host.application as ReleasePassApplication).container

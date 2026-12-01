@@ -23,14 +23,12 @@ android {
     productFlavors {
         create("live") {
             dimension = "mode"
-            buildConfigField("boolean", "PREVIEW_MODE", "false")
             manifestPlaceholders["applicationLabel"] = "@string/app_name"
         }
         create("preview") {
             dimension = "mode"
             applicationIdSuffix = ".preview"
             versionNameSuffix = "-preview"
-            buildConfigField("boolean", "PREVIEW_MODE", "true")
             manifestPlaceholders["applicationLabel"] = "ReleasePass Preview"
         }
     }

@@ -9,8 +9,8 @@ import java.util.UUID
 import java.io.File
 
 /** No response/body logging, shared cookies, caches or automatic redirects. */
-class HttpTransport {
-    suspend fun download(server:String,path:String,token:String,file:File,maxBytes:Long):Response=withContext(Dispatchers.IO) {
+open class HttpTransport {
+    open suspend fun download(server:String,path:String,token:String,file:File,maxBytes:Long):Response=withContext(Dispatchers.IO) {
         val connection=URL(server+path).openConnection() as HttpURLConnection
         try {
             connection.instanceFollowRedirects=false;connection.useCaches=false
@@ -39,7 +39,7 @@ class HttpTransport {
         } finally { connection.disconnect() }
     }
     class Response(val status: Int, val body: String, val correlationId: String?, val retryAfter: Int?, val bytes: ByteArray = body.toByteArray())
-    suspend fun request(server: String, path: String, method: String, token: String? = null, body: String? = null,
+    open suspend fun request(server: String, path: String, method: String, token: String? = null, body: String? = null,
                         idempotencyKey: String? = null, upload: File? = null, bridgePairing: String? = null,
                         binary: ByteArray? = null, contentType: String = "application/octet-stream"): Response =
         withContext(Dispatchers.IO) {

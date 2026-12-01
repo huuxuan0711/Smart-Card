@@ -13,7 +13,7 @@
             android:id="@+id/homeFragment"
             android:name="com.example.smartcard.ui.home.HomeFragment"
             android:label="@string/title_home"
-            tools:layout="@layout/fragment_home" />
+            tools:layout="@layout/fragment_workspace" />
         <fragment
             android:id="@+id/projectsFragment"
             android:name="com.example.smartcard.ui.home.ProjectsFragment"
@@ -37,7 +37,7 @@
             android:id="@+id/requestsFragment"
             android:name="com.example.smartcard.ui.requests.RequestsFragment"
             android:label="@string/title_requests"
-            tools:layout="@layout/fragment_requests" />
+            tools:layout="@layout/fragment_release_list" />
         <fragment
             android:id="@+id/requestFormFragment"
             android:name="com.example.smartcard.ui.requests.RequestFormFragment"
@@ -64,28 +64,28 @@
             android:id="@+id/comparisonFragment"
             android:name="com.example.smartcard.ui.requests.ComparisonFragment"
             android:label="@string/title_comparison"
-            tools:layout="@layout/fragment_comparison">
+            tools:layout="@layout/fragment_approval">
             <argument android:name="request_id" app:argType="string" app:nullable="true" android:defaultValue="@null" />
         </fragment>
         <fragment
             android:id="@+id/signFragment"
             android:name="com.example.smartcard.ui.requests.SignFragment"
             android:label="@string/title_sign"
-            tools:layout="@layout/fragment_sign">
+            tools:layout="@layout/fragment_approval">
             <argument android:name="request_id" app:argType="string" app:nullable="true" android:defaultValue="@null" />
         </fragment>
         <fragment
             android:id="@+id/approvalGroupFragment"
             android:name="com.example.smartcard.ui.requests.ApprovalGroupFragment"
             android:label="@string/title_approval_group"
-            tools:layout="@layout/fragment_approval_group">
+            tools:layout="@layout/fragment_approval">
             <argument android:name="request_id" app:argType="string" app:nullable="true" android:defaultValue="@null" />
         </fragment>
         <fragment
             android:id="@+id/verificationFragment"
             android:name="com.example.smartcard.ui.requests.VerificationFragment"
             android:label="@string/title_verification"
-            tools:layout="@layout/fragment_verification">
+            tools:layout="@layout/fragment_approval">
             <argument android:name="request_id" app:argType="string" app:nullable="true" android:defaultValue="@null" />
         </fragment>
         <!-- Actions are scoped to this tab; NavigationUI selects the tab before a shortcut enters it. -->
@@ -126,12 +126,12 @@
             android:id="@+id/cardFragment"
             android:name="com.example.smartcard.ui.card.CardFragment"
             android:label="@string/title_card"
-            tools:layout="@layout/fragment_card" />
+            tools:layout="@layout/fragment_approval" />
         <fragment
             android:id="@+id/cardAuthFragment"
             android:name="com.example.smartcard.ui.card.CardAuthFragment"
             android:label="@string/title_card_auth"
-            tools:layout="@layout/fragment_card_auth" />
+            tools:layout="@layout/fragment_approval" />
         <fragment
             android:id="@+id/profileFragment"
             android:name="com.example.smartcard.ui.card.ProfileFragment"
@@ -151,17 +151,17 @@
             android:id="@+id/receiptsFragment"
             android:name="com.example.smartcard.ui.card.ReceiptsFragment"
             android:label="@string/title_receipts"
-            tools:layout="@layout/fragment_receipts" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/receiptDetailFragment"
             android:name="com.example.smartcard.ui.card.ReceiptDetailFragment"
             android:label="@string/title_receipt_detail"
-            tools:layout="@layout/fragment_receipt_detail" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/quotaFragment"
             android:name="com.example.smartcard.ui.card.QuotaFragment"
             android:label="@string/title_quota"
-            tools:layout="@layout/fragment_quota" />
+            tools:layout="@layout/fragment_quota_list" />
         <fragment
             android:id="@+id/quotaClaimFragment"
             android:name="com.example.smartcard.ui.card.QuotaClaimFragment"
@@ -173,7 +173,7 @@
             android:id="@+id/quotaHistoryFragment"
             android:name="com.example.smartcard.ui.card.QuotaHistoryFragment"
             android:label="@string/title_quota_history"
-            tools:layout="@layout/fragment_quota_history" />
+            tools:layout="@layout/fragment_quota_list" />
         <!-- Actions are scoped to this tab; NavigationUI selects the tab before a shortcut enters it. -->
         <action
             android:id="@+id/action_open_card"
@@ -224,12 +224,12 @@
             android:id="@+id/historyFragment"
             android:name="com.example.smartcard.ui.history.HistoryFragment"
             android:label="@string/title_history"
-            tools:layout="@layout/fragment_history" />
+            tools:layout="@layout/fragment_deployment_list" />
         <fragment
             android:id="@+id/archivesFragment"
             android:name="com.example.smartcard.ui.history.ArchivesFragment"
             android:label="@string/title_archives"
-            tools:layout="@layout/fragment_archives" />
+            tools:layout="@layout/fragment_account_list" />
         <!-- Actions are scoped to this tab; NavigationUI selects the tab before a shortcut enters it. -->
         <action
             android:id="@+id/action_open_history"
@@ -244,28 +244,28 @@
     <navigation
         android:id="@+id/nav_more"
         app:startDestination="@id/moreFragment">
-        <fragment android:id="@+id/recoveryFragment" android:name="com.example.smartcard.ui.account.RecoveryFragment" android:label="@string/account_recovery_title" tools:layout="@layout/view_live_account_list" />
+        <fragment android:id="@+id/recoveryFragment" android:name="com.example.smartcard.ui.account.RecoveryFragment" android:label="@string/account_recovery_title" tools:layout="@layout/fragment_account_list" />
         <action android:id="@+id/action_open_recovery" app:destination="@id/recoveryFragment" app:launchSingleTop="true" />
         <fragment
             android:id="@+id/moreFragment"
             android:name="com.example.smartcard.ui.more.MoreFragment"
             android:label="@string/title_more"
-            tools:layout="@layout/fragment_more" />
+            tools:layout="@layout/fragment_workspace" />
         <fragment
             android:id="@+id/connectionFragment"
             android:name="com.example.smartcard.ui.more.ConnectionFragment"
             android:label="@string/title_connection"
-            tools:layout="@layout/fragment_connection" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/uiStatesFragment"
             android:name="com.example.smartcard.ui.more.UiStatesFragment"
             android:label="@string/title_ui_states"
-            tools:layout="@layout/fragment_ui_states" />
+            tools:layout="@layout/fragment_unavailable" />
         <fragment
             android:id="@+id/artifactsFragment"
             android:name="com.example.smartcard.ui.artifacts.ArtifactsFragment"
             android:label="@string/title_artifacts"
-            tools:layout="@layout/fragment_artifacts" />
+            tools:layout="@layout/fragment_release_list" />
         <fragment
             android:id="@+id/uploadFragment"
             android:name="com.example.smartcard.ui.artifacts.UploadFragment"
@@ -275,7 +275,7 @@
             android:id="@+id/deploymentsFragment"
             android:name="com.example.smartcard.ui.deployments.DeploymentsFragment"
             android:label="@string/title_deployments"
-            tools:layout="@layout/fragment_deployments" />
+            tools:layout="@layout/fragment_deployment_list" />
         <fragment
             android:id="@+id/prepareFragment"
             android:name="com.example.smartcard.ui.deployments.PrepareFragment"
@@ -298,13 +298,13 @@
             <argument android:name="deployment_id" app:argType="string" app:nullable="true" android:defaultValue="@null" />
         </fragment>
         <fragment android:id="@+id/quotaGrantsFragment" android:name="com.example.smartcard.ui.admin.QuotaGrantsFragment"
-            android:label="@string/title_quota_grants" tools:layout="@layout/fragment_quota_grants" />
+            android:label="@string/title_quota_grants" tools:layout="@layout/fragment_quota_list" />
         <action android:id="@+id/action_open_quota_grants" app:destination="@id/quotaGrantsFragment" app:launchSingleTop="true" />
         <fragment
             android:id="@+id/cardDetailFragment"
             android:name="com.example.smartcard.ui.admin.CardDetailFragment"
             android:label="@string/title_card_detail"
-            tools:layout="@layout/fragment_card_detail">
+            tools:layout="@layout/fragment_account_list">
             <argument android:name="card_id" app:argType="string" app:nullable="true" android:defaultValue="@null" />
         </fragment>
         <action android:id="@+id/action_open_card_detail" app:destination="@id/cardDetailFragment" app:launchSingleTop="true" />
@@ -312,22 +312,22 @@
             android:id="@+id/adminFragment"
             android:name="com.example.smartcard.ui.admin.AdminFragment"
             android:label="@string/title_admin"
-            tools:layout="@layout/fragment_admin" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/membersFragment"
             android:name="com.example.smartcard.ui.admin.MembersFragment"
             android:label="@string/title_members"
-            tools:layout="@layout/fragment_members" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/adminCardsFragment"
             android:name="com.example.smartcard.ui.admin.AdminCardsFragment"
             android:label="@string/title_admin_cards"
-            tools:layout="@layout/fragment_admin_cards" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/enrollmentFragment"
             android:name="com.example.smartcard.ui.admin.EnrollmentFragment"
             android:label="@string/title_enrollment"
-            tools:layout="@layout/fragment_enrollment" />
+            tools:layout="@layout/fragment_backend_tools" />
         <fragment
             android:id="@+id/adminGrantFragment"
             android:name="com.example.smartcard.ui.admin.AdminGrantFragment"
@@ -337,17 +337,17 @@
             android:id="@+id/policyFragment"
             android:name="com.example.smartcard.ui.admin.PolicyFragment"
             android:label="@string/title_policy"
-            tools:layout="@layout/fragment_policy" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/releaseControlFragment"
             android:name="com.example.smartcard.ui.admin.ReleaseControlFragment"
             android:label="@string/title_release_control"
-            tools:layout="@layout/fragment_release_control" />
+            tools:layout="@layout/fragment_account_list" />
         <fragment
             android:id="@+id/auditFragment"
             android:name="com.example.smartcard.ui.admin.AuditFragment"
             android:label="@string/title_audit"
-            tools:layout="@layout/fragment_audit" />
+            tools:layout="@layout/fragment_account_list" />
         <!-- Actions are scoped to this tab; NavigationUI selects the tab before a shortcut enters it. -->
         <action
             android:id="@+id/action_open_more"
@@ -417,7 +417,7 @@
             android:id="@+id/action_open_audit"
             app:destination="@id/auditFragment"
             app:launchSingleTop="true" />
-        <fragment android:id="@+id/backendToolsFragment" android:name="com.example.smartcard.ui.backend.BackendToolsFragment" android:label="@string/backend_tools_title" tools:layout="@layout/view_live_backend_tools" />
+        <fragment android:id="@+id/backendToolsFragment" android:name="com.example.smartcard.ui.backend.BackendToolsFragment" android:label="@string/backend_tools_title" tools:layout="@layout/fragment_backend_tools" />
         <action android:id="@+id/action_open_backend_tools" app:destination="@id/backendToolsFragment" />
     </navigation>
 

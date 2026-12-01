@@ -38,13 +38,14 @@ class AppContainer(context: Context) {
     private val clock = EpochClock { System.currentTimeMillis() / 1000 }
     val settings = BackendSettings(context)
     private val sessions = SessionStore(scope, clock)
-    private val api = HttpAccountApi(HttpTransport())
+    private val variant = com.example.smartcard.data.VariantDataSource(context.applicationContext)
+    private val api = HttpAccountApi(variant.transport)
     val auth: AuthRepository = DefaultAuthRepository(api, sessions, settings)
     val projects: ProjectRepository = DefaultProjectRepository(api, sessions, scope)
     val recoveryJournal = RecoveryJournal(EncryptedRecoveryStore(context))
     private val pendingDecisions = PendingDecisions()
     val recoveryNetwork = NetworkRecovery(recoveryJournal, { sessions.lease() }, projects) { generation,challenge -> pendingDecisions.reconciledSpend(generation,challenge) }
-    private val backendClient = BackendClient(HttpTransport(), recoveryNetwork)
+    private val backendClient = BackendClient(variant.transport, recoveryNetwork)
     private val releaseApi = HttpReleaseApi(backendClient)
     private val access = ProjectAccess(sessions, projects)
     val inventory: InventoryRepository = DefaultInventoryRepository(releaseApi, access)
@@ -103,6 +104,8 @@ class AppContainer(context: Context) {
     fun deploymentFactory(route: String, requestId: String?, deploymentId: String?, deviceId: String?) = factory {
         DeploymentViewModel(route, requestId, deploymentId, deviceId, auth, projects, deployments, deploymentOperations, deploymentRunner)
     }
+    init { variant.start(scope, auth, projects) }
+
     private inline fun <reified T : ViewModel> factory(crossinline create: () -> T) = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST") override fun <V : ViewModel> create(modelClass: Class<V>): V {
             require(modelClass.isAssignableFrom(T::class.java)); return create() as V

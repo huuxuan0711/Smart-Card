@@ -16,16 +16,10 @@ import kotlinx.coroutines.launch
 
 class ProjectsFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View =
-        inflater.inflate(if (BuildConfig.PREVIEW_MODE) R.layout.fragment_projects else R.layout.view_live_projects, container, false)
+        inflater.inflate(AppScreens.screens.getValue("projects").layout, container, false)
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val host = requireActivity() as MainActivity
-        if (BuildConfig.PREVIEW_MODE) {
-            (view as RecyclerView).adapter = PreviewListAdapter { host.navigate("home") }.apply {
-                submitList(PreviewLists.screens.getValue("projects").filterIsInstance<PreviewLists.Section.Rows>().single().items)
-            }
-            return
-        }
         val model = host.workspaceModel
         val adapter = ProjectAdapter { id -> if (model.select(id)) host.openHome() }
         val list = view.findViewById<RecyclerView>(R.id.live_projects_list)
@@ -63,7 +57,6 @@ class ProjectsFragment : Fragment() {
         }
     }
     override fun onDestroyView() {
-        (view as? RecyclerView)?.adapter = null
         view?.findViewById<RecyclerView>(R.id.live_projects_list)?.adapter = null
         super.onDestroyView()
     }

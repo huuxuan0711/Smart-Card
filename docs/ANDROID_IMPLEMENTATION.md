@@ -2,15 +2,15 @@
 
 ## Phạm vi hiện tại
 
-Đã triển khai nền tảng và luồng tài khoản/dự án (giai đoạn 0–1), kho APK và yêu cầu phát hành (giai đoạn 2), so sánh/kiểm chứng và client ký qua Card Bridge (giai đoạn 3), hạn mức/sổ giao dịch và cấp/hủy khoản cấp qua backend (giai đoạn 4), triển khai/lịch sử/rollback (giai đoạn 5), quản trị/hồ sơ/ảnh/biên nhận/khôi phục bền (giai đoạn 6), và bổ sung các khả năng backend còn thiếu (giai đoạn 7). Giữ Android Views/XML, một `MainActivity`, các Fragment và Navigation Component.
+Đã triển khai nền tảng và luồng tài khoản/dự án (giai đoạn 0–1), kho APK và yêu cầu phát hành (giai đoạn 2), so sánh/kiểm chứng và client ký qua Card Bridge (giai đoạn 3), hạn mức/sổ giao dịch và cấp/hủy khoản cấp qua backend (giai đoạn 4), triển khai/lịch sử/rollback (giai đoạn 5), quản trị/hồ sơ/ảnh/biên nhận/khôi phục bền (giai đoạn 6), và bổ sung các khả năng backend còn thiếu (giai đoạn 7). Giữ Android Views/XML, một `MainActivity`, các Fragment và Navigation Component. Sau giai đoạn 7 đã thống nhất một bộ layout và luồng MVVM chung cho Live/Preview; hai flavor chỉ thay nguồn dữ liệu.
 
 | Biến thể | Nội dung | Application ID |
 | --- | --- | --- |
 | `liveDebug` | Đăng nhập, dự án, kho/upload APK, vòng đời yêu cầu, so sánh, kiểm chứng, client Card Bridge, hạn mức, khoản cấp, triển khai, lịch sử, rollback, quản trị, hồ sơ/ảnh/biên nhận và khôi phục bền | `com.example.smartcard` |
-| `previewDebug` | Bộ 41 màn hình mẫu; graph có thêm destination khôi phục của Live | `com.example.smartcard.preview` |
+| `previewDebug` | Cùng layout/Fragment/ViewModel với Live; dữ liệu mẫu offline, thao tác nghiệp vụ chỉ đọc | `com.example.smartcard.preview` |
 | `liveRelease` | Cấu hình chỉ cho phép HTTPS; cần đặt địa chỉ backend triển khai | `com.example.smartcard` |
 
-Không tạo `previewRelease`. Hai bản Debug có thể cài cùng lúc. Chọn biến thể trong **Build Variants** trước khi Run. Bản Live khởi đầu ở đăng nhập; bản Preview vẫn mở Tổng quan.
+Không tạo `previewRelease`. Hai bản Debug có thể cài cùng lúc. Chọn biến thể trong **Build Variants** trước khi Run. Bản Live khởi đầu ở đăng nhập; Preview tạo phiên/dự án mẫu ở tầng dữ liệu rồi mở workspace chung.
 
 Live đã mở tab Yêu cầu và lối vào Kho APK từ Tổng quan/Thêm. Live đã mở so sánh/nhóm duyệt/kiểm chứng từ chi tiết yêu cầu và tab Thẻ cho Approver. Client Bridge đã có kết nối, xác thực PIN và gửi quyết định; chưa xác nhận tương thích với một Bridge/Oracle thật. Live có số dư, lịch sử và khoản cấp cho chủ thẻ; Admin có thể tạo/hủy khoản cấp. Live đã mở tab Lịch sử, danh sách/chi tiết triển khai, chuẩn bị job, client Bridge run và tạo bản nháp rollback v2. Live đã nối quản trị, hồ sơ/ảnh trên backend, biên nhận lưu trữ và client đổi PIN. Giai đoạn 7 bổ sung công cụ runner, CSV/tải APK, sự cố, thông báo thẻ và các luồng backend xuất ticket/challenge, nhập bằng chứng đã ký để cấp thẻ, nhận lượt, hoàn tất quyết định, PIN, thu hồi, archive và đối soát. Tự động hóa APDU/ghi hồ sơ, ảnh hoặc ACK trên thẻ vẫn chờ Bridge thực. Xem [bảng đủ 101 endpoint](BACKEND_API_COVERAGE.md). Tổng quan/Thêm hiển thị tài khoản, dự án đã chọn và lối vào tính năng đã tích hợp.
 
@@ -27,7 +27,7 @@ Các implementation trong data/repository và data/remote/bridge
     ↓
 AccountApi / HttpReleaseApi / HttpApprovalApi / HttpCardBridgeRepository / HttpQuotaApi / HttpDeploymentApi / AccountFeatureApi → BackendClient + NetworkRecovery → HttpTransport
     ↓
-Backend ReleasePass hoặc Card Bridge (hai endpoint/header khác nhau)
+Backend ReleasePass hoặc Card Bridge trong Live; fixture offline trong Preview
 ```
 
 - `domain/model`: tài khoản, membership, vai trò dự án, dự án, phiên không chứa token, kết quả và lỗi.
@@ -41,7 +41,7 @@ Backend ReleasePass hoặc Card Bridge (hai endpoint/header khác nhau)
 - `core/AppContainer`: tạo dependency và ViewModel factory; chưa dùng framework DI.
 - `ui/auth`, `ui/workspace`, `ui/home`: render StateFlow theo vòng đời view, danh sách dự án dùng `ListAdapter`/`DiffUtil`.
 
-`DesignPreview`, `PreviewLists` và các controller layout mẫu chỉ được bind trong biến thể Preview. `LiveReleaseController` bind các màn APK/yêu cầu vào `ReleaseFeatureViewModel` theo vòng đời view. Các màn còn chưa tích hợp hiển thị trạng thái chưa khả dụng trong Live nếu được khởi tạo trực tiếp; host đồng thời đưa điều hướng về màn Live hợp lệ.
+`AppScreens` là registry layout/tiêu đề dùng chung. `ReleasePassFragment`, các Controller và ViewModel bind giống nhau ở cả hai flavor. `src/live/.../VariantDataSource` cấp HTTP thật; `src/preview/.../VariantDataSource` cấp transport đọc fixture offline, không fallback network. `DesignPreview`, `PreviewLists` và controller prototype đã được gỡ. Các màn còn chưa tích hợp hiển thị trạng thái chưa khả dụng trong Live nếu được khởi tạo trực tiếp; host đồng thời đưa điều hướng về màn Live hợp lệ.
 
 ## Hợp đồng API đã tích hợp
 
@@ -311,6 +311,17 @@ Payload JSON bằng chứng được kiểm tra trong tầng data/domain, có tr
 - Đối chiếu 101 endpoint; Nav Graph có 43 Fragment với class đích đầy đủ, 105 XML layout. `git diff --check` qua.
 - Không thêm/chạy UI test, không chạy emulator, backend, Bridge, applet hoặc runner. Chưa kiểm chứng E2E với hệ thống thực.
 - Báo cáo: [phase7-checks.txt](validation/phase7-checks.txt).
+
+## Một bộ layout chung cho Live và Preview — 01/12/2026
+
+- Một registry `AppScreens` ánh xạ 43 route tới 21 XML màn hình. Tổng cộng 35 XML layout; có một Activity và các item/view/dialog/bottom sheet tái sử dụng. `tools:layout` trong Nav Graph khớp cùng registry.
+- Cả hai flavor đi qua cùng Activity, Fragment, Controller, ViewModel, repository và parser API; không có nhánh inflate theo flavor và không còn `PREVIEW_MODE`.
+- Live dùng `HttpTransport` thật và đăng nhập chủ động. Preview dùng `PreviewTransport` với asset riêng, tạo phiên mẫu; chỉ cho đọc và phiên đăng nhập mẫu, từ chối mutation/tải nhị phân/kết nối backend hoặc Bridge thật. Mọi entry point network của Preview được override và không fallback sang HTTP.
+- Fixture chỉ nằm trong source set Preview, không đóng gói vào APK Live. UI mẫu không có layout hoặc binding riêng; sửa XML chung áp dụng cho cả hai biến thể.
+- Form yêu cầu/upload giữ phần nội dung thực và dùng `view_release_status` cho loading/error/retry; không tạo lớp wrapper Preview/Live khác nhau.
+- Đã gỡ prototype XML/binding không còn dùng và các test UI Preview của cấu trúc cũ. Không thêm/chạy UI test hoặc emulator. Những kết quả UI ở các giai đoạn trước chỉ là lịch sử.
+- Kiểm tra tham chiếu XML, chu trình include, graph/registry, quan hệ ID/hash/version trong fixture và bảo toàn thay đổi có sẵn của người dùng. Kết quả build/unit/lint cuối ở `docs/validation/shared-layout-checks.txt`.
+- Build Live/Preview thành công; **82 unit test Live và 85 unit test Preview**, không failure/error. Lint mỗi flavor **0 lỗi, 57 cảnh báo**. Hai APK có cùng tập layout đóng gói, fixture/PreviewTransport chỉ có trong Preview. `git diff --check` qua; không chạy UI test.
 
 ## Phần tiếp theo
 

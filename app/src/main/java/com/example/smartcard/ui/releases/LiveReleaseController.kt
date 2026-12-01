@@ -20,12 +20,7 @@ import kotlinx.coroutines.launch
 class LiveReleaseController(private val fragment: Fragment, private val route: String) {
     companion object {
         val routes = setOf("requests", "request_form", "request_detail", "artifacts", "upload")
-        fun layout(route: String) = when (route) {
-            "requests", "artifacts" -> R.layout.view_live_release_list
-            "request_form" -> R.layout.view_live_release_form
-            "request_detail" -> R.layout.view_live_release_detail
-            else -> R.layout.view_live_release_upload
-        }
+
     }
     private var model: ReleaseFeatureViewModel? = null
     private val picker = if (route == "upload") fragment.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

@@ -95,12 +95,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="14dp"
                 style="@style/Widget.ReleasePass.TextInput"
+                android:id="@+id/rollback_reason_input"
                 android:hint="@string/rollback_reason_label"
                 app:placeholderText="@string/rollback_reason_hint">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/rollback_reason"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:maxLength="4096"
                     android:inputType="textMultiLine"
                     android:saveEnabled="false"
                     android:importantForAutofill="auto"/>
@@ -164,13 +166,13 @@
                 android:layout_marginBottom="12dp"/>
         </LinearLayout>
         <include
-            layout="@layout/view_workflow_status"/>
+            layout="@layout/view_deployment_status"/>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/rollback_submit"
             style="@style/Widget.ReleasePass.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/rollback_submit"
+            android:text="@string/deploy_live_save_rollback"
             app:icon="@drawable/ic_lucide_undo_2"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -6,6 +6,7 @@ import com.example.smartcard.domain.model.*
 
 object LiveUiText {
     fun error(context: Context, failure: AppFailure): String = context.getString(when {
+        failure.code == "PREVIEW_READ_ONLY" -> R.string.preview_read_only
         failure.code == "DEPLOYMENT_CONFIRM_REQUIRED" -> R.string.deploy_live_confirm_required
         failure.code == "DEPLOYMENT_NOT_READY" -> R.string.deploy_live_not_ready
         failure.code == "ROLLBACK_TARGET_INVALID" -> R.string.deploy_live_target_invalid
