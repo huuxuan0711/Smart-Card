@@ -53,5 +53,48 @@
                 android:layout_height="wrap_content"
                 android:text="@string/upload_limit"/>
         </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/upload_file_heading"
+                android:text="@string/flow_file_details"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginBottom="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/upload_file_name"
+                android:text="@string/flow_no_file"
+                style="@style/Text.ReleasePass.Small"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/upload_file_size"
+                android:text="@string/flow_file_size_empty"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="8dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/upload_file_state"
+                android:text="@string/flow_file_not_uploaded"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="8dp"/>
+        </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/upload_submit"
+            android:text="@string/flow_upload_submit"
+            style="@style/Widget.ReleasePass.Button.Primary"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

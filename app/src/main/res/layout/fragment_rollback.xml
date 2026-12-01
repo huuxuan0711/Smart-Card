@@ -80,6 +80,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 tools:text="@string/rollback_target"/>
+            <com.google.android.material.button.MaterialButton
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/rollback_choose_target"
+                android:text="@string/flow_rollback_choose"
+                style="@style/Widget.ReleasePass.Button.Secondary"
+                app:icon="@drawable/ic_lucide_history"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"/>
             <Space android:layout_width="1dp" android:layout_height="14dp"/>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -145,7 +154,17 @@
                     app:tint="@color/rp_muted"
                     android:importantForAccessibility="no"/>
             </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/rollback_names"
+                android:text="@string/form_select_approvers"
+                style="@style/Text.ReleasePass.Small"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"/>
         </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/rollback_submit"
             style="@style/Widget.ReleasePass.Button.Primary"

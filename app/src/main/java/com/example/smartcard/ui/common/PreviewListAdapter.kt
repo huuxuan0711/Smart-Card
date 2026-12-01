@@ -16,7 +16,7 @@ import com.example.smartcard.R
 import kotlin.math.roundToInt
 
 /** Reuses item XMLs and updates changed data without rebuilding the whole page. */
-internal class PreviewListAdapter(private val navigate: (String) -> Unit) :
+internal class PreviewListAdapter(private val navigate: (PreviewListItem) -> Unit) :
     ListAdapter<PreviewListItem, PreviewListAdapter.Holder>(Diff) {
 
     init {
@@ -69,7 +69,7 @@ internal class PreviewListAdapter(private val navigate: (String) -> Unit) :
             if (item.icon == 0) setImageDrawable(null) else setImageResource(item.icon)
         }
         holder.chevron?.isVisible = item.route != null
-        root.setOnClickListener(if (item.route == null) null else View.OnClickListener { navigate(item.route) })
+        root.setOnClickListener(if (item.route == null) null else View.OnClickListener { navigate(item) })
         root.isClickable = item.route != null
         root.isFocusable = item.route != null
     }

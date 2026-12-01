@@ -117,5 +117,50 @@
                 android:layout_height="wrap_content"
                 android:text="@string/policy_invalidate_body"/>
         </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/policy_apk_heading"
+                android:text="@string/flow_apk_policy"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginBottom="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/policy_package_label"
+                android:text="@string/flow_package"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/policy_package"
+                android:text="@string/artifact_package"
+                style="@style/Text.ReleasePass.Body"
+                android:layout_marginTop="4dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/policy_certificate_label"
+                android:text="@string/flow_certificate"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/policy_certificate"
+                android:text="@string/flow_certificate_sha256"
+                style="@style/Text.ReleasePass.Mono"
+                android:layout_marginTop="4dp"/>
+        </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

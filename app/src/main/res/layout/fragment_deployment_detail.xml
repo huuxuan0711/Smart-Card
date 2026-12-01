@@ -25,6 +25,34 @@
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/job_state_heading"
+                android:text="@string/flow_execution_status"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginBottom="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/job_state_description"
+                android:text="@string/flow_job_success_body"
+                style="@style/Text.ReleasePass.Small"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/job_state_time"
+                android:text="@string/flow_job_updated"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="8dp"/>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
                 android:id="@+id/job_status"
                 style="@style/Text.ReleasePass.Badge"
                 android:layout_width="wrap_content"
@@ -230,5 +258,56 @@
             android:layout_height="wrap_content"
             android:text="@string/job_rollback"
             app:icon="@drawable/ic_lucide_undo_2"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/job_hash_label"
+                android:text="@string/detail_hash_label"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/job_hash"
+                android:text="@string/detail_hash"
+                style="@style/Text.ReleasePass.Mono"
+                android:layout_marginTop="4dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/job_observed_label"
+                android:text="@string/flow_observed_version"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/job_observed"
+                android:text="@string/job_version"
+                style="@style/Text.ReleasePass.Body"
+                android:layout_marginTop="4dp"/>
+        </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/job_run"
+            android:text="@string/flow_job_run"
+            style="@style/Widget.ReleasePass.Button.Primary"
+            app:icon="@drawable/ic_lucide_arrow_right"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/job_mark_unknown"
+            android:text="@string/flow_job_mark_unknown"
+            style="@style/Widget.ReleasePass.Button.Text"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

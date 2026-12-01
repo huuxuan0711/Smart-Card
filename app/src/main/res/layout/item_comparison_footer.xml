@@ -12,7 +12,8 @@
         android:minHeight="48dp"
         android:text="@string/comparison_ack"
         android:textColor="@color/rp_ink"
-        android:buttonTint="@color/rp_teal"/>
+        app:buttonTint="@color/rp_teal"
+        app:buttonIconTint="@color/rp_on_dark"/>
     <com.google.android.material.button.MaterialButton
         android:id="@+id/comparison_continue"
         style="@style/Widget.ReleasePass.Button.Primary"

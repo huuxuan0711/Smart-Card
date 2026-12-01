@@ -97,6 +97,8 @@
             android:textColor="@color/rp_muted"
             android:visibility="gone"/>
     </LinearLayout>
+    <include
+        layout="@layout/view_project_freeze"/>
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/fragment_container"
         android:name="androidx.navigation.fragment.NavHostFragment"

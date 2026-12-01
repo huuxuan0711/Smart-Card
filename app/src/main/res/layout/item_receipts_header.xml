@@ -48,4 +48,11 @@
             android:layout_height="wrap_content"
             tools:text="@string/receipt_counter"/>
     </LinearLayout>
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/receipts_sync_state"
+        android:text="@string/flow_receipts_cached"
+        style="@style/Text.ReleasePass.Caption"
+        android:layout_marginBottom="12dp"/>
 </LinearLayout>

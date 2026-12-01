@@ -326,5 +326,12 @@
                     android:importantForAccessibility="no"/>
             </LinearLayout>
         </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/admin_workspace_setup"
+            android:text="@string/flow_workspace_setup"
+            style="@style/Widget.ReleasePass.Button.Secondary"
+            app:icon="@drawable/ic_lucide_sliders_horizontal"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

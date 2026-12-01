@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:clipToPadding="false">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="22dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_surface"
+            android:padding="20dp"
+            android:layout_marginBottom="14dp">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/workspace_account_label"
+                android:text="@string/live_account"
+                style="@style/Text.ReleasePass.Caption"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/workspace_account"
+                android:text="@string/live_account"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginTop="8dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/workspace_project_label"
+                android:text="@string/change_project"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="20dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/workspace_project"
+                android:text="@string/change_project"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginTop="8dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/workspace_roles"
+                android:text="@string/live_project_roles"
+                style="@style/Text.ReleasePass.Small"
+                android:layout_marginTop="12dp"/>
+        </LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/workspace_error"
+            android:text="@string/live_network_error"
+            style="@style/Text.ReleasePass.Small"
+            android:textColor="@color/rp_red"
+            android:visibility="gone"
+            android:layout_marginBottom="12dp"
+            android:accessibilityLiveRegion="polite"/>
+        <TextView
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/workspace_features"
+            android:text="@string/live_features_pending"
+            style="@style/Text.ReleasePass.Small"
+            android:layout_marginBottom="14dp"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_tools" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/backend_tools_title"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_admin" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_admin_title" android:visibility="gone"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_profile" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_profile"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_receipts" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_archives"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_recovery" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_recovery_title"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_connection" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_connection_title"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_deployments" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.ReleasePass.Button.Secondary" android:text="@string/deploy_live_open"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_history" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.ReleasePass.Button.Secondary" android:text="@string/deploy_live_history"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_quota" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.ReleasePass.Button.Secondary" android:text="@string/quota_live_my_quota"/>
+        <com.google.android.material.button.MaterialButton android:id="@+id/workspace_quota_admin" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.ReleasePass.Button.Secondary" android:text="@string/quota_live_admin_link" android:visibility="gone"/>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/workspace_artifacts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/live_open_artifacts"
+            style="@style/Widget.ReleasePass.Button.Primary"/>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/workspace_requests"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/live_open_requests"
+            style="@style/Widget.ReleasePass.Button.Secondary"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/workspace_projects"
+            android:text="@string/change_project"
+            style="@style/Widget.ReleasePass.Button.Secondary"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/workspace_refresh"
+            android:text="@string/live_refresh"
+            style="@style/Widget.ReleasePass.Button.Secondary"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/workspace_logout"
+            android:text="@string/live_logout"
+            style="@style/Widget.ReleasePass.Button.Text"/>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

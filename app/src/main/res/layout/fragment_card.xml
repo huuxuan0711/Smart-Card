@@ -21,6 +21,43 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/card_health_heading"
+                android:text="@string/flow_card_health"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginBottom="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/card_key_health"
+                android:text="@string/flow_key_state"
+                style="@style/Text.ReleasePass.Small"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/card_pin_health"
+                android:text="@string/flow_pin_state"
+                style="@style/Text.ReleasePass.Small"
+                android:layout_marginTop="8dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/card_reader_health"
+                android:text="@string/flow_reader_state"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="8dp"/>
+        </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
             android:padding="20dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_hero">
@@ -302,5 +339,17 @@
             android:layout_height="wrap_content"
             android:text="@string/card_authenticate"
             app:icon="@drawable/ic_lucide_fingerprint"/>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/card_pin_session"
+            android:text="@string/flow_pin_not_verified"
+            style="@style/Text.ReleasePass.Caption"/>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/card_retries"
+            android:text="@string/flow_retries_not_read"
+            style="@style/Text.ReleasePass.Caption"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

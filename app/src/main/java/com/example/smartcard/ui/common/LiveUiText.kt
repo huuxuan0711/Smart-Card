@@ -1,0 +1,74 @@
+package com.example.smartcard.ui.common
+
+import android.content.Context
+import com.example.smartcard.R
+import com.example.smartcard.domain.model.*
+
+object LiveUiText {
+    fun error(context: Context, failure: AppFailure): String = context.getString(when {
+        failure.code == "DEPLOYMENT_CONFIRM_REQUIRED" -> R.string.deploy_live_confirm_required
+        failure.code == "DEPLOYMENT_NOT_READY" -> R.string.deploy_live_not_ready
+        failure.code == "ROLLBACK_TARGET_INVALID" -> R.string.deploy_live_target_invalid
+        failure.code == "DEPLOYMENT_RUN_UNCERTAIN" -> R.string.deploy_live_run_uncertain
+        failure.code == "DEPLOYMENT_OPERATION_PENDING" -> R.string.deploy_live_pending
+        failure.code == "QUOTA_SPEND_RECONCILED" -> R.string.backend_spend_reconciled
+        failure.code == "EVIDENCE_INVALID" -> R.string.backend_evidence_error
+        failure.code == "APK_HASH_MISMATCH" -> R.string.backend_hash_error
+        failure.code == "PHOTO_INVALID" -> R.string.account_photo_invalid
+        failure.code == "PHOTO_TOO_LARGE" -> R.string.account_photo_invalid
+        failure.code == "RECOVERY_REQUIRED" -> R.string.account_recovery_pending
+        failure.code == "RECOVERY_STORAGE_UNAVAILABLE" -> R.string.account_recovery_storage_error
+        failure.code == "PIN_CHANGE_PENDING" -> R.string.account_pin_pending
+        failure.code == "FORM_PROJECT" -> R.string.account_admin_project_required
+        failure.code == "SERVER_URL_INVALID" -> R.string.live_server_invalid
+        failure.code == "QUOTA_AMOUNT_INVALID" -> R.string.quota_live_amount_error
+        failure.code == "QUOTA_CARD_REQUIRED" -> R.string.quota_live_card_required
+        failure.code == "QUOTA_BALANCE_UNAVAILABLE" -> R.string.quota_live_balance_unavailable
+        failure.code == "QUOTA_DATE_RANGE" -> R.string.quota_live_date_range
+        failure.code == "QUOTA_OPERATION_PENDING" -> R.string.quota_live_unknown
+        failure.code == "GRANT_EXPIRED" -> R.string.quota_live_grant_expired
+        failure.code in setOf("GRANT_CANCELLED", "GRANT_ALREADY_ACCEPTED") -> R.string.quota_live_grant_unavailable
+        failure.code == "COMPARISON_STALE" -> R.string.approval_stale
+        failure.code == "BRIDGE_PAIRING_REQUIRED" -> R.string.approval_pairing_required
+        failure.code == "PIN_INVALID" -> R.string.approval_pin_invalid
+        failure.code == "PIN_FORMAT_INVALID" -> R.string.approval_pin_format
+        failure.code == "PIN_CHANGE_REQUIRED" -> R.string.approval_pin_change_required
+        failure.code == "CARD_BLOCKED" -> R.string.approval_card_blocked
+        failure.code == "CARD_UPGRADE_REQUIRED" -> R.string.approval_upgrade
+        failure.code == "QUOTA_INSUFFICIENT" -> R.string.approval_quota_insufficient
+        failure.code == "QUOTA_RECONCILIATION_REQUIRED" -> R.string.approval_quota_reconciliation
+        failure.code in setOf("READER_NOT_FOUND", "NO_CARD", "CARD_REMOVED", "CARD_RESET") -> R.string.approval_reader_missing
+        failure.code == "CARD_SESSION_EXPIRED" -> R.string.approval_bridge_unverified
+        failure.code == "CARD_SIGNED_BACKEND_REJECTED" -> R.string.approval_pending
+        failure.code == "BRIDGE_CONTRACT_UNSUPPORTED" -> R.string.approval_contract_unsupported
+        failure.code == "SESSION_BUSY" -> R.string.approval_operation_busy
+        failure.code == "SCOPE_CHANGED" -> R.string.live_scope_changed
+        failure.code == "APK_TOO_LARGE" -> R.string.live_apk_too_large
+        failure.code == "APK_POLICY_MISMATCH" -> R.string.live_apk_policy_mismatch
+        failure.code == "FILE_UNREADABLE" -> R.string.live_file_unreadable
+        failure.code == "PROJECT_FROZEN" -> R.string.live_project_frozen
+        failure.code == "FORM_ARTIFACT" -> R.string.form_error_artifact
+        failure.code == "FORM_ENVIRONMENT" -> R.string.form_error_environment
+        failure.code == "FORM_DEVICE" -> R.string.form_error_device
+        failure.code == "FORM_APPROVERS" -> R.string.form_select_approvers
+        failure.code == "FORM_REASON" -> R.string.live_reason_required
+        failure.status == 401 -> R.string.live_auth_invalid
+        failure.status == 403 -> R.string.live_forbidden
+        failure.code == "NETWORK_ERROR" -> R.string.live_network_error
+        failure.code == "LOGIN_RATE_LIMITED" -> R.string.live_rate_limited
+        failure.code == "BACKUP_IN_PROGRESS" -> R.string.live_maintenance
+        failure.code == "VALIDATION_ERROR" -> R.string.live_check_fields
+        failure.code == "VERSION_CONFLICT" -> R.string.live_conflict
+        else -> R.string.live_request_error
+    })
+    fun roles(context: Context, account: Account, projectId: String): String {
+        val roles = account.roles(projectId).map { role -> context.getString(when (role) {
+            ProjectRole.DEVELOPER -> R.string.flow_role_developer
+            ProjectRole.APPROVER -> R.string.flow_role_approver
+            ProjectRole.OPERATOR -> R.string.flow_role_operator
+            ProjectRole.AUDITOR -> R.string.flow_role_auditor
+        }) }.toMutableList()
+        if (account.isAdmin) roles.add(context.getString(R.string.live_admin))
+        return roles.ifEmpty { listOf(context.getString(R.string.live_read_only)) }.joinToString(" · ")
+    }
+}

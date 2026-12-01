@@ -1,5 +1,64 @@
 package com.example.smartcard.ui.auth
 
-import com.example.smartcard.ReleasePassFragment
+import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.*
+import com.example.smartcard.*
+import com.example.smartcard.domain.model.SignOutReason
+import com.example.smartcard.ui.common.LiveUiText
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.launch
 
-class LoginFragment : ReleasePassFragment("login")
+class LoginFragment : Fragment(R.layout.fragment_login) {
+    private lateinit var model: LoginViewModel
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        if (BuildConfig.PREVIEW_MODE) {
+            view.findViewById<View>(R.id.login_server_input).isVisible = false
+            view.findViewById<View>(R.id.login_submit).setOnClickListener { (requireActivity() as MainActivity).openHome() }
+            return
+        }
+        val container = (requireActivity().application as ReleasePassApplication).container
+        model = ViewModelProvider(this, container.loginFactory)[LoginViewModel::class.java]
+        val username = view.findViewById<TextInputEditText>(R.id.login_username)
+        val server = view.findViewById<TextInputEditText>(R.id.login_server)
+        val password = view.findViewById<TextInputEditText>(R.id.login_password)
+        username.setText(model.state.value.username); server.setText(model.state.value.serverUrl)
+        username.doAfterTextChanged { model.username(it.toString()) }
+        server.doAfterTextChanged { model.server(it.toString()) }
+        val submit = { val secret = password.text.toString(); password.text?.clear(); model.submit(secret) }
+        view.findViewById<View>(R.id.login_submit).setOnClickListener { submit() }
+        password.setOnEditorActionListener { _, action, _ ->
+            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) { submit(); true } else false
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { model.state.collect { state ->
+                view.findViewById<View>(R.id.login_loading).isVisible = state.loading
+                view.findViewById<View>(R.id.login_submit).apply { isEnabled = !state.loading && state.retrySeconds == 0; alpha = if (isEnabled) 1f else .45f }
+                username.isEnabled = !state.loading; password.isEnabled = !state.loading; server.isEnabled = !state.loading
+                view.findViewById<TextInputLayout>(R.id.login_username_input).error = if ("username" in state.fields) getString(R.string.live_username_required) else null
+                view.findViewById<TextInputLayout>(R.id.login_password_input).error = if ("password" in state.fields) getString(R.string.live_password_required) else null
+                view.findViewById<TextInputLayout>(R.id.login_server_input).error = if ("server" in state.fields) getString(R.string.live_server_invalid) else null
+                val reason = container.auth.state.value.reason
+                view.findViewById<TextView>(R.id.login_error).apply {
+                    text = state.error?.let { LiveUiText.error(requireContext(), it) }
+                        ?: if (reason == SignOutReason.EXPIRED || reason == SignOutReason.INVALID) getString(R.string.live_session_expired) else ""
+                    isVisible = text.isNotEmpty()
+                }
+                view.findViewById<TextView>(R.id.login_correlation).apply {
+                    isVisible = state.error?.correlationId != null
+                    text = getString(R.string.live_correlation, state.error?.correlationId.orEmpty())
+                }
+                view.findViewById<TextView>(R.id.login_retry).apply {
+                    isVisible = state.retrySeconds > 0; text = getString(R.string.live_wait, state.retrySeconds)
+                }
+            } }
+        }
+    }
+    override fun onStop() { view?.findViewById<TextInputEditText>(R.id.login_password)?.text?.clear(); super.onStop() }
+}

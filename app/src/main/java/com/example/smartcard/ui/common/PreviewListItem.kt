@@ -22,7 +22,10 @@ internal data class PreviewListItem(
     val bottomPadding: Int = 0,
     val badgeGap: Int = 0,
     val pending: Boolean = false,
-    val mine: Boolean = false
+    val mine: Boolean = false,
+    val requestId: String? = null,
+    val entityId: String? = null,
+    val adminView: Boolean = false
 ) {
     enum class Kind(val layout: Int) {
         REQUEST(R.layout.item_release_request),

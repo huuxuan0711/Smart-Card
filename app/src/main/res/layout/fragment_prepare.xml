@@ -25,6 +25,34 @@
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
             <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/prepare_readiness_heading"
+                android:text="@string/flow_deploy_conditions"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginBottom="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/prepare_readiness"
+                android:text="@string/flow_deploy_ready"
+                style="@style/Text.ReleasePass.Small"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/prepare_operator"
+                android:text="@string/flow_operator_self"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="8dp"/>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
                 android:id="@+id/prepare_app_label"
                 style="@style/Text.ReleasePass.Caption"
                 android:layout_width="match_parent"
@@ -71,16 +99,34 @@
                 android:layout_height="wrap_content"
                 style="@style/Widget.ReleasePass.TextInput"
                 android:hint="@string/prepare_runner_label"
-                app:placeholderText="@string/prepare_runner_hint">
+                app:placeholderText="@string/prepare_runner_hint"
+                android:id="@+id/prepare_runner_input"
+                app:endIconMode="custom"
+                app:endIconDrawable="@drawable/ic_lucide_chevron_down"
+                app:endIconContentDescription="@string/prepare_runner_label">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/prepare_runner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="none"
                     android:saveEnabled="false"
-                    android:importantForAutofill="auto"/>
+                    android:importantForAutofill="auto"
+                    android:focusable="false"
+                    android:clickable="true"
+                    android:cursorVisible="false"/>
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/prepare_ack"
+            android:text="@string/flow_deploy_ack"
+            android:minHeight="48dp"
+            android:saveEnabled="false"
+            app:buttonTint="@color/rp_teal"
+            app:buttonIconTint="@color/rp_on_dark"/>
+        <include
+            layout="@layout/view_workflow_status"/>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/prepare_run"
             style="@style/Widget.ReleasePass.Button.Primary"

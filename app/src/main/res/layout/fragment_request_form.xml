@@ -24,6 +24,13 @@
             android:padding="16dp"
             android:layout_marginBottom="14dp"
             android:background="@drawable/bg_surface">
+            <TextView
+                android:id="@+id/form_artifact_heading"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/form_section_artifact"
+                android:layout_marginBottom="12dp"/>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -59,13 +66,13 @@
                         style="@style/Text.ReleasePass.CardTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/form_artifact_title"/>
+                        android:text="@string/form_artifact_empty"/>
                     <TextView
                         android:id="@+id/form_artifact_sub"
                         style="@style/Text.ReleasePass.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/form_artifact_sub"/>
+                        android:text="@string/form_artifact_empty_sub"/>
                 </LinearLayout>
                 <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="18dp"
@@ -74,20 +81,34 @@
                     app:tint="@color/rp_muted"
                     android:importantForAccessibility="no"/>
             </LinearLayout>
+            <TextView
+                android:id="@+id/form_target_heading"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/form_section_target"
+                android:layout_marginBottom="12dp"/>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="14dp"
                 style="@style/Widget.ReleasePass.TextInput"
                 android:hint="@string/form_environment_label"
-                app:placeholderText="@string/form_environment_hint">
+                app:placeholderText="@string/form_environment_hint"
+                android:id="@+id/form_environment_input"
+                app:endIconMode="custom"
+                app:endIconDrawable="@drawable/ic_lucide_chevron_down"
+                app:endIconContentDescription="@string/form_environment_hint">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/form_environment"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="none"
                     android:saveEnabled="false"
-                    android:importantForAutofill="auto"/>
+                    android:importantForAutofill="no"
+                    android:focusable="false"
+                    android:clickable="true"
+                    android:cursorVisible="false"/>
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -95,15 +116,36 @@
                 android:layout_marginBottom="14dp"
                 style="@style/Widget.ReleasePass.TextInput"
                 android:hint="@string/form_device_label"
-                app:placeholderText="@string/form_device_hint">
+                app:placeholderText="@string/form_device_hint"
+                android:id="@+id/form_device_input"
+                app:endIconMode="custom"
+                app:endIconDrawable="@drawable/ic_lucide_chevron_down"
+                app:endIconContentDescription="@string/form_device_hint">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/form_device"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="none"
                     android:saveEnabled="false"
-                    android:importantForAutofill="auto"/>
+                    android:importantForAutofill="no"
+                    android:focusable="false"
+                    android:clickable="true"
+                    android:cursorVisible="false"/>
             </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                android:id="@+id/form_review_heading"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/form_section_review"
+                android:layout_marginBottom="12dp"/>
+            <TextView
+                android:id="@+id/form_policy"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/form_policy_unselected"
+                android:layout_marginBottom="12dp"/>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -146,7 +188,7 @@
                         style="@style/Text.ReleasePass.Caption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/form_approvers_sub"/>
+                        android:text="@string/form_select_approvers"/>
                 </LinearLayout>
                 <androidx.appcompat.widget.AppCompatImageView
                     android:layout_width="18dp"
@@ -155,21 +197,41 @@
                     app:tint="@color/rp_muted"
                     android:importantForAccessibility="no"/>
             </LinearLayout>
+            <TextView
+                android:id="@+id/form_approver_names"
+                style="@style/Text.ReleasePass.Small"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone"/>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 style="@style/Widget.ReleasePass.TextInput"
                 android:hint="@string/form_reason_label"
-                app:placeholderText="@string/form_reason_hint">
+                app:placeholderText="@string/form_reason_hint"
+                android:id="@+id/form_reason_input">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/form_reason"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine"
                     android:saveEnabled="false"
-                    android:importantForAutofill="auto"/>
+                    android:importantForAutofill="auto"
+                    android:minLines="3"
+                    android:gravity="top"/>
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
+        <TextView
+            android:id="@+id/form_selection_error"
+            style="@style/Text.ReleasePass.Caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/form_error_artifact"
+            android:layout_marginBottom="12dp"
+            android:textColor="@color/rp_red"
+            android:visibility="gone"
+            android:accessibilityLiveRegion="polite"/>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/form_save"
             style="@style/Widget.ReleasePass.Button.Secondary"

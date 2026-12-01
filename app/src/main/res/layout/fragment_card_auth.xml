@@ -63,5 +63,7 @@
                 android:text="@string/auth_verify"
                 app:icon="@drawable/ic_lucide_fingerprint"/>
         </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

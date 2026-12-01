@@ -5,6 +5,10 @@ internal object AppNavigation {
     data class Destination(val id: Int, val action: Int, val graph: Int)
 
     val destinations = mapOf(
+        "backend_tools" to Destination(R.id.backendToolsFragment, R.id.action_open_backend_tools, R.id.nav_more),
+        "recovery" to Destination(R.id.recoveryFragment, R.id.action_open_recovery, R.id.nav_more),
+        "quota_grants" to Destination(R.id.quotaGrantsFragment, R.id.action_open_quota_grants, R.id.nav_more),
+        "card_detail" to Destination(R.id.cardDetailFragment, R.id.action_open_card_detail, R.id.nav_more),
         "login" to Destination(R.id.loginFragment, R.id.action_open_login, R.id.nav_graph),
         "home" to Destination(R.id.homeFragment, R.id.action_open_home, R.id.nav_home),
         "projects" to Destination(R.id.projectsFragment, R.id.action_open_projects, R.id.nav_home),

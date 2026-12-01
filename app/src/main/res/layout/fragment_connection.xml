@@ -93,5 +93,13 @@
             android:text="@string/connection_check"
             android:layout_marginBottom="14dp"
             app:icon="@drawable/ic_lucide_refresh_cw"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/connection_edit"
+            android:text="@string/flow_connection_edit"
+            style="@style/Widget.ReleasePass.Button.Secondary"/>
+        <include
+            layout="@layout/view_workflow_status"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

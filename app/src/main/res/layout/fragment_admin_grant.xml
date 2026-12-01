@@ -30,14 +30,21 @@
                 android:layout_marginBottom="14dp"
                 style="@style/Widget.ReleasePass.TextInput"
                 android:hint="@string/grant_owner_label"
-                app:placeholderText="@string/grant_owner_hint">
+                app:placeholderText="@string/grant_owner_hint"
+                android:id="@+id/grant_owner_input"
+                app:endIconMode="custom"
+                app:endIconDrawable="@drawable/ic_lucide_chevron_down"
+                app:endIconContentDescription="@string/grant_owner_label">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/grant_owner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="none"
                     android:saveEnabled="false"
-                    android:importantForAutofill="auto"/>
+                    android:importantForAutofill="auto"
+                    android:focusable="false"
+                    android:clickable="true"
+                    android:cursorVisible="false"/>
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -45,14 +52,21 @@
                 android:layout_marginBottom="14dp"
                 style="@style/Widget.ReleasePass.TextInput"
                 android:hint="@string/grant_card_label"
-                app:placeholderText="@string/grant_card_hint">
+                app:placeholderText="@string/grant_card_hint"
+                android:id="@+id/grant_card_input"
+                app:endIconMode="custom"
+                app:endIconDrawable="@drawable/ic_lucide_chevron_down"
+                app:endIconContentDescription="@string/grant_card_label">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/grant_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
+                    android:inputType="none"
                     android:saveEnabled="false"
-                    android:importantForAutofill="auto"/>
+                    android:importantForAutofill="auto"
+                    android:focusable="false"
+                    android:clickable="true"
+                    android:cursorVisible="false"/>
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -135,5 +149,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/grant_not_balance_body"/>
         </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

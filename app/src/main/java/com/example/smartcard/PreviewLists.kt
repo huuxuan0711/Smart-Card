@@ -1,5 +1,8 @@
 package com.example.smartcard
 
+import android.os.Bundle
+import com.example.smartcard.ui.common.WorkflowContext
+import com.example.smartcard.ui.requests.RequestPreviewData
 import com.example.smartcard.ui.common.PreviewListItem as Item
 import com.example.smartcard.ui.common.PreviewListItem.Kind
 import com.example.smartcard.ui.common.PreviewListItem.Tone
@@ -16,10 +19,10 @@ internal object PreviewLists {
     )
 
     private val requests_main = listOf(
-        Item(key = "request_one", kind = Kind.REQUEST, title = R.string.request_one_title, subtitle = R.string.request_one_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.request_one_status, tone = Tone.AMBER, badgeGap = 14, detail = R.string.request_one_target, meta = R.string.request_one_meta, pending = true, mine = false, padding = 20, topPadding = 14, bottomPadding = 14),
-        Item(key = "request_two", kind = Kind.REQUEST, title = R.string.request_two_title, subtitle = R.string.request_two_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.request_two_status, tone = Tone.VIOLET, badgeGap = 14, detail = R.string.request_two_target, meta = R.string.request_two_meta, pending = true, mine = false, padding = 20, topPadding = 14, bottomPadding = 14),
-        Item(key = "request_three", kind = Kind.REQUEST, title = R.string.request_three_title, subtitle = R.string.request_three_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.request_three_status, tone = Tone.TEAL, badgeGap = 14, detail = R.string.request_three_target, meta = R.string.request_three_meta, pending = false, mine = false, padding = 20, topPadding = 14, bottomPadding = 14),
-        Item(key = "request_draft", kind = Kind.REQUEST, title = R.string.request_draft_title, subtitle = R.string.request_draft_sub, icon = R.drawable.ic_lucide_file_text, route = "request_form", status = R.string.request_draft_status, tone = Tone.NEUTRAL, badgeGap = 0, pending = false, mine = true, padding = 20, topPadding = 14, bottomPadding = 14)
+        Item(key = "request_one", kind = Kind.REQUEST, title = R.string.request_one_title, subtitle = R.string.request_one_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.request_one_status, tone = Tone.AMBER, badgeGap = 14, detail = R.string.request_one_target, meta = R.string.request_one_meta, pending = true, mine = false, padding = 20, topPadding = 14, bottomPadding = 14, requestId = "request_one"),
+        Item(key = "request_two", kind = Kind.REQUEST, title = R.string.request_two_title, subtitle = R.string.request_two_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.request_two_status, tone = Tone.VIOLET, badgeGap = 14, detail = R.string.request_two_target, meta = R.string.request_two_meta, pending = true, mine = false, padding = 20, topPadding = 14, bottomPadding = 14, requestId = "request_two"),
+        Item(key = "request_three", kind = Kind.REQUEST, title = R.string.request_three_title, subtitle = R.string.request_three_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.request_three_status, tone = Tone.TEAL, badgeGap = 14, detail = R.string.request_three_target, meta = R.string.request_three_meta, pending = false, mine = false, padding = 20, topPadding = 14, bottomPadding = 14, requestId = "request_three"),
+        Item(key = "request_draft", kind = Kind.REQUEST, title = R.string.request_draft_title, subtitle = R.string.request_draft_sub, icon = R.drawable.ic_lucide_file_text, route = "request_form", status = R.string.request_draft_status, tone = Tone.NEUTRAL, badgeGap = 0, pending = false, mine = true, padding = 20, topPadding = 14, bottomPadding = 14, requestId = "request_draft")
     )
 
     private val artifacts_main = listOf(
@@ -28,9 +31,13 @@ internal object PreviewLists {
     )
 
     private val deployments_main = listOf(
+        Item(key = "job_prepared", kind = Kind.STATUS_CARD, title = R.string.flow_pending_job_title, subtitle = R.string.flow_job_pending_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", status = R.string.flow_job_prepared, entityId = "job_prepared"),
+        Item(key = "job_started", kind = Kind.STATUS_CARD, title = R.string.flow_started_job_title, subtitle = R.string.flow_job_pending_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", status = R.string.flow_job_started, entityId = "job_started"),
+        Item(key = "job_failed", kind = Kind.STATUS_CARD, title = R.string.flow_failed_job_title, subtitle = R.string.flow_job_pending_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", status = R.string.flow_job_failed, entityId = "job_failed"),
+        Item(key = "job_cancelled", kind = Kind.STATUS_CARD, title = R.string.flow_cancelled_job_title, subtitle = R.string.flow_job_pending_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", status = R.string.flow_job_cancelled, entityId = "job_cancelled"),
         Item(key = "deployment_prepare", kind = Kind.STATUS_CARD, title = R.string.deployment_prepare_title, subtitle = R.string.deployment_prepare_sub, icon = R.drawable.ic_lucide_smartphone, route = "prepare", status = R.string.deployment_ready, tone = Tone.TEAL, padding = 16, topPadding = 14, bottomPadding = 0),
-        Item(key = "deployment_previous", kind = Kind.STATUS_CARD, title = R.string.deployment_previous_title, subtitle = R.string.deployment_previous_sub, icon = R.drawable.ic_lucide_check_check, route = "deployment_detail", status = R.string.deployment_done, tone = Tone.TEAL, padding = 16, topPadding = 14, bottomPadding = 0),
-        Item(key = "deployment_uncertain", kind = Kind.STATUS_CARD, title = R.string.deployment_uncertain_title, subtitle = R.string.deployment_uncertain_sub, icon = R.drawable.ic_lucide_refresh_cw, route = "deployment_detail", status = R.string.deployment_unknown, tone = Tone.AMBER, padding = 16, topPadding = 14, bottomPadding = 0)
+        Item(key = "deployment_previous", kind = Kind.STATUS_CARD, title = R.string.deployment_previous_title, subtitle = R.string.deployment_previous_sub, icon = R.drawable.ic_lucide_check_check, route = "deployment_detail", status = R.string.deployment_done, tone = Tone.TEAL, padding = 16, topPadding = 14, bottomPadding = 0, entityId = "job_success"),
+        Item(key = "deployment_uncertain", kind = Kind.STATUS_CARD, title = R.string.deployment_uncertain_title, subtitle = R.string.deployment_uncertain_sub, icon = R.drawable.ic_lucide_refresh_cw, route = "deployment_detail", status = R.string.deployment_unknown, tone = Tone.AMBER, padding = 16, topPadding = 14, bottomPadding = 0, entityId = "job_unknown")
     )
 
     private val archives_main = listOf(
@@ -39,19 +46,19 @@ internal object PreviewLists {
     )
 
     private val admin_cards_main = listOf(
-        Item(key = "registry_linh", kind = Kind.STATUS_CARD, title = R.string.registry_linh_title, subtitle = R.string.registry_linh_sub, icon = R.drawable.ic_lucide_credit_card, route = "profile", status = R.string.registry_active, tone = Tone.TEAL, padding = 16, topPadding = 14, bottomPadding = 0),
-        Item(key = "registry_old", kind = Kind.STATUS_CARD, title = R.string.registry_old_title, subtitle = R.string.registry_old_sub, icon = R.drawable.ic_lucide_ban, status = R.string.registry_revoked, tone = Tone.RED, padding = 16, topPadding = 14, bottomPadding = 0)
+        Item(key = "registry_linh", kind = Kind.STATUS_CARD, title = R.string.registry_linh_title, subtitle = R.string.registry_linh_sub, icon = R.drawable.ic_lucide_credit_card, route = "card_detail", status = R.string.registry_active, tone = Tone.TEAL, padding = 16, topPadding = 14, bottomPadding = 0, entityId = "card_linh"),
+        Item(key = "registry_old", kind = Kind.STATUS_CARD, title = R.string.registry_old_title, subtitle = R.string.registry_old_sub, icon = R.drawable.ic_lucide_ban, route = "card_detail", status = R.string.registry_revoked, tone = Tone.RED, padding = 16, topPadding = 14, bottomPadding = 0, entityId = "card_old")
     )
 
     private val members_main = listOf(
-        Item(key = "member_linh", kind = Kind.ROW, title = R.string.member_linh_title, subtitle = R.string.member_linh_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 30, bottomPadding = 14),
-        Item(key = "member_nam", kind = Kind.ROW, title = R.string.member_nam_title, subtitle = R.string.member_nam_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 14, bottomPadding = 14),
-        Item(key = "member_huy", kind = Kind.ROW, title = R.string.member_huy_title, subtitle = R.string.member_huy_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 14, bottomPadding = 14),
-        Item(key = "member_anh", kind = Kind.ROW, title = R.string.member_anh_title, subtitle = R.string.member_anh_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 14, bottomPadding = 30)
+        Item(key = "member_linh", kind = Kind.ROW, title = R.string.member_linh_title, subtitle = R.string.member_linh_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 30, bottomPadding = 14, route = "member_editor", entityId = "linh"),
+        Item(key = "member_nam", kind = Kind.ROW, title = R.string.member_nam_title, subtitle = R.string.member_nam_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 14, bottomPadding = 14, route = "member_editor", entityId = "nam"),
+        Item(key = "member_huy", kind = Kind.ROW, title = R.string.member_huy_title, subtitle = R.string.member_huy_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 14, bottomPadding = 14, route = "member_editor", entityId = "huy"),
+        Item(key = "member_anh", kind = Kind.ROW, title = R.string.member_anh_title, subtitle = R.string.member_anh_sub, icon = R.drawable.ic_lucide_user, padding = 16, topPadding = 14, bottomPadding = 30, route = "member_editor", entityId = "minhanh")
     )
 
     private val history_main = listOf(
-        Item(key = "history_deploy", kind = Kind.ROW, title = R.string.history_deploy_title, subtitle = R.string.history_deploy_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", padding = 16, topPadding = 16, bottomPadding = 14),
+        Item(key = "history_deploy", kind = Kind.ROW, title = R.string.history_deploy_title, subtitle = R.string.history_deploy_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", padding = 16, topPadding = 16, bottomPadding = 14, entityId = "job_success"),
         Item(key = "history_sign", kind = Kind.ROW, title = R.string.history_sign_title, subtitle = R.string.history_sign_sub, icon = R.drawable.ic_lucide_pen_line, route = "receipt_detail", padding = 16, topPadding = 14, bottomPadding = 14),
         Item(key = "history_archive", kind = Kind.ROW, title = R.string.history_archive_title, subtitle = R.string.history_archive_sub, icon = R.drawable.ic_lucide_archive, route = "archives", padding = 16, topPadding = 14, bottomPadding = 16)
     )
@@ -83,11 +90,11 @@ internal object PreviewLists {
     )
 
     private val home_requests = listOf(
-        Item(key = "home_request", kind = Kind.REQUEST, title = R.string.home_request_title, subtitle = R.string.home_request_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.home_request_status, tone = Tone.AMBER, badgeGap = 0, detail = R.string.home_request_target, meta = R.string.home_request_meta, pending = false, mine = false, padding = 16, topPadding = 14, bottomPadding = 14)
+        Item(key = "home_request", kind = Kind.REQUEST, title = R.string.home_request_title, subtitle = R.string.home_request_sub, icon = R.drawable.ic_lucide_package, route = "request_detail", status = R.string.home_request_status, tone = Tone.AMBER, badgeGap = 0, detail = R.string.home_request_target, meta = R.string.home_request_meta, pending = false, mine = false, padding = 16, topPadding = 14, bottomPadding = 14, requestId = "request_one")
     )
 
     private val home_activity = listOf(
-        Item(key = "home_deploy", kind = Kind.ROW, title = R.string.home_deploy_title, subtitle = R.string.home_deploy_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", padding = 16, topPadding = 16, bottomPadding = 14),
+        Item(key = "home_deploy", kind = Kind.ROW, title = R.string.home_deploy_title, subtitle = R.string.home_deploy_sub, icon = R.drawable.ic_lucide_smartphone, route = "deployment_detail", padding = 16, topPadding = 16, bottomPadding = 14, entityId = "job_success"),
         Item(key = "home_history", kind = Kind.ROW, title = R.string.home_history_title, subtitle = R.string.home_history_sub, icon = R.drawable.ic_lucide_history, route = "history", padding = 16, topPadding = 14, bottomPadding = 16)
     )
 
@@ -98,6 +105,14 @@ internal object PreviewLists {
     )
 
     val screens = mapOf(
+        "quota_grants" to listOf(
+            Section.Static(R.layout.item_quota_grants_header),
+            Section.Rows("main", listOf(
+                Item("grant_pending", Kind.STATUS_CARD, R.string.flow_grant_pending_title, R.string.flow_grant_sub, status = R.string.flow_grant_pending, route = "quota_claim", entityId = "grant_pending", tone = Tone.AMBER, adminView = true),
+                Item("grant_accepted", Kind.STATUS_CARD, R.string.flow_grant_accepted_title, R.string.flow_grant_sub, status = R.string.flow_grant_accepted, route = "quota_claim", entityId = "grant_accepted", adminView = true),
+                Item("grant_expired", Kind.STATUS_CARD, R.string.flow_grant_expired_title, R.string.flow_grant_sub, status = R.string.flow_grant_expired, route = "quota_claim", entityId = "grant_expired", tone = Tone.NEUTRAL, adminView = true)
+            ))
+        ),
         "projects" to listOf(
             Section.Rows("main", projects_main),
         ),
@@ -161,4 +176,18 @@ internal object PreviewLists {
             Section.Static(R.layout.item_comparison_footer)
         )
     )
+    fun sections(destination: String, args: Bundle?): List<Section>? {
+        val sections = screens[destination] ?: return null
+        if (destination == "comparison" && args?.getBoolean("no_baseline") == true) {
+            return sections.map { if (it is Section.Rows) it.copy(items = it.items.filter { row -> row.key != "compare_storage" }) else it }
+        }
+        if (destination == "approval_group") {
+            val request = RequestPreviewData.request(WorkflowContext.requestId(args))
+            return sections.map { section -> if (section is Section.Rows) section.copy(items = section.items.mapIndexed { index, row ->
+                row.copy(subtitle = if (index < request.signed) R.string.flow_group_my_signed else if (index == 0) R.string.group_linh_sub else R.string.group_nam_sub,
+                    route = if (index == 0 && request.canSign) "sign" else null, requestId = WorkflowContext.requestId(args))
+            }) else section }
+        }
+        return sections
+    }
 }

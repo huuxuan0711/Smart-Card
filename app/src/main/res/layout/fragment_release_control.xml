@@ -105,5 +105,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/control_unfreeze"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/control_unfreeze_action"
+            android:text="@string/flow_unfreeze"
+            style="@style/Widget.ReleasePass.Button.Secondary"
+            app:icon="@drawable/ic_lucide_shield_check"/>
+        <include
+            layout="@layout/view_workflow_status"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

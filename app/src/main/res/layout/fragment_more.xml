@@ -17,6 +17,13 @@
         android:paddingEnd="22dp"
         android:paddingTop="8dp"
         android:paddingBottom="28dp">
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/more_work_entry"
+            android:text="@string/flow_work_open"
+            style="@style/Widget.ReleasePass.Button.Secondary"
+            app:icon="@drawable/ic_lucide_arrow_up_right"/>
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

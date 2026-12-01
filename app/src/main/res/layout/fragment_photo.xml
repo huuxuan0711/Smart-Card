@@ -60,5 +60,47 @@
                 android:text="@string/photo_camera"
                 app:icon="@drawable/ic_lucide_camera"/>
         </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/photo_current_heading"
+                android:text="@string/flow_photo_current"
+                style="@style/Text.ReleasePass.Section"
+                android:layout_marginBottom="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/photo_file"
+                android:text="@string/flow_no_photo"
+                style="@style/Text.ReleasePass.Small"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/photo_state"
+                android:text="@string/flow_photo_not_saved"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="8dp"/>
+        </LinearLayout>
+        <include
+            layout="@layout/view_workflow_status"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/photo_remove"
+            android:text="@string/flow_photo_remove"
+            style="@style/Widget.ReleasePass.Button.Text"/>
+        <com.google.android.material.button.MaterialButton
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:id="@+id/photo_save"
+            android:text="@string/flow_photo_save"
+            style="@style/Widget.ReleasePass.Button.Primary"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

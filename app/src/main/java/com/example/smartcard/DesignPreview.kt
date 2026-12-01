@@ -4,6 +4,10 @@ package com.example.smartcard
 internal object DesignPreview {
     data class Screen(val layout: Int, val title: Int, val subtitle: Int? = null)
     val screens = mapOf(
+        "backend_tools" to Screen(R.layout.view_live_backend_tools, R.string.backend_tools_title),
+        "recovery" to Screen(R.layout.view_live_account_list, R.string.account_recovery_title),
+        "quota_grants" to Screen(R.layout.fragment_quota_grants, R.string.title_quota_grants),
+        "card_detail" to Screen(R.layout.fragment_card_detail, R.string.title_card_detail),
         "home" to Screen(R.layout.fragment_home, R.string.title_home),
         "login" to Screen(R.layout.fragment_login, R.string.title_login),
         "projects" to Screen(R.layout.fragment_projects, R.string.title_projects),
@@ -138,7 +142,7 @@ internal object DesignPreview {
         R.id.more_login to "login",
         R.id.admin_members to "members",
         R.id.admin_cards to "admin_cards",
-        R.id.admin_grants to "admin_grant",
+        R.id.admin_grants to "quota_grants",
         R.id.admin_policy to "policy",
         R.id.admin_control to "release_control",
         R.id.admin_audit to "audit",

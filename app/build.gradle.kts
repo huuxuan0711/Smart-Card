@@ -18,8 +18,29 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildFeatures { buildConfig = true }
+    flavorDimensions += "mode"
+    productFlavors {
+        create("live") {
+            dimension = "mode"
+            buildConfigField("boolean", "PREVIEW_MODE", "false")
+            manifestPlaceholders["applicationLabel"] = "@string/app_name"
+        }
+        create("preview") {
+            dimension = "mode"
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-preview"
+            buildConfigField("boolean", "PREVIEW_MODE", "true")
+            manifestPlaceholders["applicationLabel"] = "ReleasePass Preview"
+        }
+    }
+
     buildTypes {
+        debug {
+            buildConfigField("String", "BACKEND_BASE_URL", "\"http://10.0.2.2:8000\"")
+        }
         release {
+            buildConfigField("String", "BACKEND_BASE_URL", "\"https://releasepass.invalid\"")
             optimization {
                 enable = false
             }
@@ -31,6 +52,10 @@ android {
     }
 }
 
+androidComponents {
+    beforeVariants(selector().withFlavor("mode" to "preview").withBuildType("release")) { it.enable = false }
+}
+
 dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.appcompat)
@@ -40,6 +65,9 @@ dependencies {
     implementation(libs.androidx.navigation.ui)
     implementation(libs.androidx.recyclerview)
     implementation(libs.material)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

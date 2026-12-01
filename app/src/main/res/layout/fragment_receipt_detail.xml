@@ -111,5 +111,41 @@
             android:text="@string/receipt_copy"
             android:layout_marginBottom="14dp"
             app:icon="@drawable/ic_lucide_copy"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_surface">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/receipt_signature_label"
+                android:text="@string/flow_signature"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/receipt_signature"
+                android:text="@string/flow_signature_preview"
+                style="@style/Text.ReleasePass.Mono"
+                android:layout_marginTop="4dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/receipt_key_label"
+                android:text="@string/flow_key_fingerprint"
+                style="@style/Text.ReleasePass.Caption"
+                android:layout_marginTop="12dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:id="@+id/receipt_key"
+                android:text="@string/flow_key_fingerprint_value"
+                style="@style/Text.ReleasePass.Mono"
+                android:layout_marginTop="4dp"/>
+        </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
