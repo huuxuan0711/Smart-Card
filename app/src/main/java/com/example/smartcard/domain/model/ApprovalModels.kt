@@ -21,9 +21,11 @@ data class ApprovalReview(val request: ReleaseRequest, val comparison: ApkCompar
     val group: ApprovalGroup?, val frozen: Boolean)
 data class DecisionChallenge(val id: String, val requestId: String, val revision: Int, val action: String,
     val cardId: String, val keyVersion: Int, val descriptor: String, val descriptorHash: String,
-    val expiresAt: Long, val completedAt: Long?, val revokesApprovalId: String? = null)
+    val expiresAt: Long, val completedAt: Long?, val revokesApprovalId: String? = null,
+    val nativeDescriptorHex: String? = null, val approvalExpiresAt: Long? = null)
 data class RecordedDecision(val id: String, val kind: String, val status: String)
-data class BridgeStatus(val connected: Boolean = false, val authenticated: Boolean = false, val quotaSupported: Boolean = false)
+data class BridgeStatus(val connected: Boolean = false, val authenticated: Boolean = false, val quotaSupported: Boolean = false,
+    val cardId: String? = null, val ownerId: String? = null)
 object SigningRules {
     fun assigned(row: ReleaseRequest, account: Account) = account.hasRole(row.projectId, ProjectRole.APPROVER) &&
         account.id != row.requesterId && account.id in row.approverIds

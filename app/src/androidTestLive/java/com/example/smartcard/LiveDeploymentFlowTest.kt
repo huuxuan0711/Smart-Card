@@ -64,14 +64,14 @@ class LiveDeploymentFlowTest {
         assertEquals(1, server.deployments.runCalls)
         assertFalse(server.calls.any { it.path.startsWith("/runner/") })
     }
-    @Test fun lostRunResponseCannotResendAfterRecreateOrNavigationAndPairingIsNotRestored() = session("operator") { server, s ->
+    @Test fun lostRunResponseCannotResendAfterRecreateOrNavigationAndPairingIsNotInDialog() = session("operator") { server, s ->
         val request = server.deployments.approved(); val job = server.deployments.seedJob(request, "PREPARED")
         openJob(s, job.getString("id")); await(s) { state(it)?.job != null }
+        step(s) { configureFixtureBridge(it, server.url) }
         Espresso.onView(withId(R.id.deploy_run)).perform(scrollTo(), click())
-        Espresso.onView(withId(R.id.deploy_bridge_pairing)).perform(replaceText("fixture-pairing"), closeSoftKeyboard())
         s.recreate()
         await(s) { it.findViewById<View>(R.id.deploy_details) != null }
-        step(s) { assertNull(it.findViewById<View>(R.id.deploy_bridge_pairing)) }
+        step(s) { assertNull(it.findViewById<View>(R.id.approval_pairing)) }
         run(s, server.url, "wrong-pairing")
         await(s) { state(it)?.error?.status == 401 && state(it)?.busy == false }
         step(s) { assertFalse(state(it)!!.runAttempted); assertNotNull(app.container.auth.state.value.session) }
@@ -190,9 +190,9 @@ class LiveDeploymentFlowTest {
     }
     private fun run(s: ActivityScenario<MainActivity>, url: String, pairing: String = "fixture-pairing") {
         await(s) { it.findViewById<View>(R.id.deploy_run)?.isEnabled == true }
+        step(s) { configureFixtureBridge(it, url, pairing) }
         Espresso.onView(withId(R.id.deploy_run)).perform(scrollTo(), click())
-        Espresso.onView(withId(R.id.deploy_bridge_url)).perform(replaceText(url))
-        Espresso.onView(withId(R.id.deploy_bridge_pairing)).perform(replaceText(pairing), closeSoftKeyboard())
+        Espresso.onView(withId(R.id.deploy_run_ack)).perform(click())
         confirm()
     }
     private fun confirm() = Espresso.onView(withId(android.R.id.button1)).perform(click())
@@ -202,7 +202,7 @@ class LiveDeploymentFlowTest {
         ContractBackend().use { server -> try { ActivityScenario.launch(MainActivity::class.java).use { s ->
             await(s) { it.findViewById<View>(R.id.login_submit) != null }
             step(s) {
-                it.findViewById<TextView>(R.id.login_server).text = server.url; it.findViewById<TextView>(R.id.login_username).text = user
+                configureFixtureBackend(it, server.url); it.findViewById<TextView>(R.id.login_username).text = user
                 it.findViewById<TextView>(R.id.login_password).text = "fixture-password"; it.findViewById<View>(R.id.login_submit).performClick()
             }
             await(s) { it.findViewById<RecyclerView>(R.id.live_projects_list)?.findViewWithTag<View>(project) != null }

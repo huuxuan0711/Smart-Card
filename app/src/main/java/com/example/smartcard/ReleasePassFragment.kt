@@ -16,8 +16,8 @@ import com.example.smartcard.ui.workspace.LiveWorkspaceBinding
 
 /** Both flavors inflate and bind exactly the same screens and ViewModels. */
 abstract class ReleasePassFragment(private val destination: String) : Fragment() {
-    private val tools = if (destination in setOf("backend_tools", "enrollment")) LiveBackendToolsController(this, destination) else null
-    private val account = if (tools == null && destination in LiveAccountController.routes) LiveAccountController(this, destination) else null
+    private val tools = if (destination == "backend_tools") LiveBackendToolsController(this, destination) else null
+    private val account = if (tools == null && destination in LiveAccountController.routes && destination !in LiveApprovalController.routes) LiveAccountController(this, destination) else null
     private val deployment = if (destination in LiveDeploymentController.routes) LiveDeploymentController(this, destination) else null
     private val quota = if (destination in LiveQuotaController.routes) LiveQuotaController(this, destination) else null
     private val approval = if (destination in LiveApprovalController.routes) LiveApprovalController(this, destination) else null
@@ -40,7 +40,7 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
     }
 
     override fun onStop() {
-        for (id in listOf(R.id.pin_old, R.id.pin_new, R.id.pin_confirm, R.id.approval_auth_pin, R.id.approval_decision_pin, R.id.approval_pairing))
+        for (id in listOf(R.id.pin_old, R.id.pin_new, R.id.pin_confirm, R.id.approval_pairing))
             view?.findViewById<EditText>(id)?.text?.clear()
         super.onStop()
     }

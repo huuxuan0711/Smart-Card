@@ -29,11 +29,13 @@ class LiveApprovalFlowTest {
         click(scenario, R.id.approval_prepare)
         await(scenario) { model(it).state.value.challenge != null }
         val challenge = server.approvals.challenges.single().getString("id")
-        step(scenario) { it.findViewById<TextView>(R.id.approval_decision_pin).text = "123456" }
+        click(scenario, R.id.approval_consent)
+        Espresso.onView(withId(R.id.approval_sign)).perform(ViewActions.scrollTo(), ViewActions.click())
+        Espresso.onView(withId(R.id.modal_pin)).perform(ViewActions.replaceText("123456"), ViewActions.closeSoftKeyboard())
         scenario.recreate()
         await(scenario) { model(it).state.value.challenge?.id == challenge }
         step(scenario) {
-            assertTrue(it.findViewById<TextView>(R.id.approval_decision_pin).text.isEmpty())
+            assertNull(it.findViewById<View>(R.id.modal_pin))
             assertFalse(model(it).state.value.toString().contains("fixture-pairing"))
         }
         sign(scenario)
@@ -103,15 +105,13 @@ class LiveApprovalFlowTest {
     }
     @Test fun invalidPinAndDroppedPinResponseAreNeverRetriedAutomatically() = session { server, scenario, id ->
         reviewAndContinue(scenario, id); configure(scenario, server)
-        step(scenario) { it.findViewById<TextView>(R.id.approval_auth_pin).text = "000000" }
-        click(scenario, R.id.approval_auth_submit)
+        authenticate(scenario, "000000")
         await(scenario) { model(it).state.value.error?.code == "PIN_INVALID" }
         assertEquals(1, server.approvals.pinCalls)
         assertNotNull(app.container.auth.state.value.session)
-        step(scenario) { assertTrue(it.findViewById<TextView>(R.id.approval_auth_pin).text.isEmpty()) }
+        Espresso.onView(withId(R.id.modal_pin)).check(androidx.test.espresso.assertion.ViewAssertions.doesNotExist())
         server.approvals.dropPinReply = true
-        step(scenario) { it.findViewById<TextView>(R.id.approval_auth_pin).text = "123456" }
-        click(scenario, R.id.approval_auth_submit)
+        authenticate(scenario, "123456")
         await(scenario) { model(it).state.value.error?.code == "NETWORK_ERROR" }
         assertEquals(2, server.approvals.pinCalls)
         assertFalse(app.container.bridge.state.value.authenticated)
@@ -123,7 +123,7 @@ class LiveApprovalFlowTest {
         step(scenario) { assertFalse(it.findViewById<View>(R.id.approval_prepare).isEnabled); model(it).prepare() }
         await(scenario) { model(it).state.value.error?.code == "CARD_UPGRADE_REQUIRED" }
         assertTrue(server.approvals.challenges.isEmpty())
-        click(scenario, R.id.approval_disconnect)
+        disconnect(scenario)
         await(scenario) { !app.container.bridge.state.value.connected }
         server.approvals.quotaSupported = true
         connect(scenario, server)
@@ -156,7 +156,7 @@ class LiveApprovalFlowTest {
         Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withTagValue(org.hamcrest.Matchers.`is`("approval:$approvalId" as Any))).perform(ViewActions.scrollTo(), ViewActions.click())
         Espresso.onView(withId(android.R.id.button1)).perform(ViewActions.click())
         await(scenario) { (it.supportFragmentManager.findFragmentById(R.id.fragment_container) as NavHostFragment).navController.currentDestination?.id == R.id.signFragment && !model(it).state.value.loading }
-        click(scenario, R.id.approval_disconnect)
+        disconnect(scenario)
         await(scenario) { !app.container.bridge.state.value.connected }
         server.approvals.quotaSupported = false
         connect(scenario, server)
@@ -177,7 +177,7 @@ class LiveApprovalFlowTest {
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                     await(scenario) { it.findViewById<View>(R.id.login_submit) != null }
                     step(scenario) {
-                        it.findViewById<TextView>(R.id.login_server).text = server.url
+                        configureFixtureBackend(it, server.url)
                         it.findViewById<TextView>(R.id.login_username).text = "alpha"
                         it.findViewById<TextView>(R.id.login_password).text = "fixture-password"
                         it.findViewById<View>(R.id.login_submit).performClick()
@@ -199,24 +199,36 @@ class LiveApprovalFlowTest {
         await(s) { it.findViewById<View>(R.id.approval_card_select)?.isShown == true && !model(it).state.value.loading }
     }
     private fun configure(s: ActivityScenario<MainActivity>, server: ContractBackend) {
-        step(s) {
-            it.findViewById<TextView>(R.id.approval_url).text = server.url
-            it.findViewById<TextView>(R.id.approval_reader).text = "Test Reader"
-            it.findViewById<TextView>(R.id.approval_pairing).text = "fixture-pairing"
-        }
+        step(s) { configureFixtureBridge(it, server.url); it.navigate("connection") }
+        await(s) { it.findViewById<View>(R.id.approval_connect)?.isShown == true }
         click(s, R.id.approval_connect)
-        await(s) { app.container.bridge.state.value.connected && !model(it).state.value.busy }
+        await(s) { app.container.bridge.state.value.connected }
+        step(s) { it.onSupportNavigateUp() }
+        await(s) { it.findViewById<View>(R.id.approval_auth_submit) != null }
+    }
+    private fun disconnect(s: ActivityScenario<MainActivity>) {
+        step(s) { it.navigate("connection") }
+        await(s) { it.findViewById<View>(R.id.approval_disconnect)?.isShown == true }
+        click(s, R.id.approval_disconnect)
+        Espresso.onView(withId(android.R.id.button1)).perform(ViewActions.click())
+        await(s) { !app.container.bridge.state.value.connected }
+        step(s) { it.onSupportNavigateUp() }
     }
     private fun connect(s: ActivityScenario<MainActivity>, server: ContractBackend) {
         configure(s, server)
-        step(s) { it.findViewById<TextView>(R.id.approval_auth_pin).text = "123456" }
-        click(s, R.id.approval_auth_submit)
+        authenticate(s, "123456")
         await(s) { app.container.bridge.state.value.authenticated && !model(it).state.value.busy }
     }
+    private fun authenticate(s: ActivityScenario<MainActivity>, pin: String) {
+        click(s, R.id.approval_auth_submit)
+        Espresso.onView(withId(R.id.modal_pin)).perform(ViewActions.replaceText(pin), ViewActions.closeSoftKeyboard())
+        Espresso.onView(withId(android.R.id.button1)).perform(ViewActions.click())
+    }
     private fun sign(s: ActivityScenario<MainActivity>) {
-        click(s, R.id.approval_consent)
-        step(s) { it.findViewById<TextView>(R.id.approval_decision_pin).text = "123456" }
+        step(s) { val checkbox = it.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.approval_consent); if (!checkbox.isChecked) checkbox.performClick() }
         Espresso.onView(withId(R.id.approval_sign)).perform(ViewActions.scrollTo(), ViewActions.click())
+        Espresso.onView(withId(R.id.modal_pin)).perform(ViewActions.replaceText("123456"), ViewActions.closeSoftKeyboard())
+        Espresso.onView(withId(android.R.id.button1)).perform(ViewActions.click())
     }
     private fun model(a: MainActivity): ApprovalViewModel {
         val fragment = (a.supportFragmentManager.findFragmentById(R.id.fragment_container) as NavHostFragment).childFragmentManager.primaryNavigationFragment!!

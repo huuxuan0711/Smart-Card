@@ -2,6 +2,10 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+fun configString(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+val configuredBackend = providers.gradleProperty("releasepass.backendUrl")
+val configuredBridge = providers.gradleProperty("releasepass.bridgeUrl")
+
 android {
     namespace = "com.example.smartcard"
     compileSdk {
@@ -35,10 +39,12 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "BACKEND_BASE_URL", "\"http://10.0.2.2:8000\"")
+            buildConfigField("String", "BACKEND_BASE_URL", configString(configuredBackend.getOrElse("http://10.0.2.2:8001")))
+            buildConfigField("String", "BRIDGE_BASE_URL", configString(configuredBridge.getOrElse("http://127.0.0.1:8766")))
         }
         release {
-            buildConfigField("String", "BACKEND_BASE_URL", "\"https://releasepass.invalid\"")
+            buildConfigField("String", "BACKEND_BASE_URL", configString(configuredBackend.getOrElse("")))
+            buildConfigField("String", "BRIDGE_BASE_URL", configString(configuredBridge.getOrElse("")))
             optimization {
                 enable = false
             }
@@ -62,11 +68,13 @@ dependencies {
     implementation(libs.androidx.navigation.fragment)
     implementation(libs.androidx.navigation.ui)
     implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.viewpager2)
     implementation(libs.material)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
+    testImplementation(libs.json)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }

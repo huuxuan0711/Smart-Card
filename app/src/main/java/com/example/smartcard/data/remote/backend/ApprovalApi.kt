@@ -1,6 +1,7 @@
 package com.example.smartcard.data.remote.backend
 
 import com.example.smartcard.core.network.CanonicalJson
+import com.example.smartcard.core.network.OracleCardCodec
 import com.example.smartcard.domain.model.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -48,9 +49,33 @@ class HttpApprovalApi(private val client: BackendClient) {
         RegisteredCard(row.getString("id"), row.getString("owner_id"), row.getString("status"), row.getInt("key_version"),
             row.getString("fingerprint"), row.getString("key_status"), row.getString("pin_status"), row.getString("last_sign_counter"))
     } } }
-    fun challenge(body: String, revokeId: String? = null): DecisionChallenge = JSONObject(body).let { row ->
+    fun needsNativeDescriptor(body: String): Boolean = JSONObject(body).let { digest(it.getJSONObject("descriptor")) != it.getString("descriptor_hash").lowercase() }
+    fun challenge(body: String, revokeId: String? = null, nativeBody: String? = null): DecisionChallenge = JSONObject(body).let { row ->
         val descriptor = row.getJSONObject("descriptor")
-        require(digest(descriptor).equals(row.getString("descriptor_hash"), true))
+        val native = nativeBody?.let { value ->
+            val envelope = JSONObject(value)
+            require(envelope.getString("id") == row.getString("id") && envelope.getString("card_id") == row.getString("card_id") && envelope.getLong("expires_at") == row.getLong("expires_at"))
+            OracleCardCodec.decision(envelope.getString("descriptor_hex")).also { decision ->
+                require(decision.hash.equals(row.getString("descriptor_hash"), true))
+                val aliases = mapOf("target_device_id" to "device_id", "approver_id" to "approver_user_id", "apk_sha256" to "artifact_sha256", "apk_certificate_sha256" to "certificate_sha256")
+                for (name in listOf("challenge_id", "nonce", "request_id", "revision", "project_id", "environment_id", "target_device_id", "artifact_id", "apk_sha256", "package_name", "version_code", "apk_certificate_sha256", "approver_id", "card_id", "key_version"))
+                    require(decision.fields.getValue(name) == descriptor.get(aliases[name] ?: name).toString())
+                require(decision.fields["action"] == mapOf("RELEASE" to "1", "ROLLBACK" to "2", "REVOKE_APPROVAL" to "3")[row.getString("action")])
+                if (!descriptor.isNull("comparison_version")) require(decision.fields["comparison_hash"] == descriptor.getString("comparison_version"))
+                if (!descriptor.isNull("approval_group_id")) require(decision.fields["approval_group_id"] == descriptor.getString("approval_group_id") && decision.fields["policy_hash"] == descriptor.getString("policy_hash"))
+                else {
+                    require(decision.fields["approval_group_id"] == row.getString("id") && decision.fields["required_approvals"] == "1")
+                    val policy = "ReleasePass/single-policy/v3:${descriptor.getString("project_id")}:${descriptor.getString("environment_id")}"
+                    require(decision.fields["policy_hash"] == OracleCardCodec.hash(policy.toByteArray(Charsets.UTF_8)))
+                }
+                if (row.getString("action") == "ROLLBACK") require(decision.fields["from_deployment_id"] == descriptor.getString("base_deployment_id"))
+                if (row.getString("action") == "REVOKE_APPROVAL") {
+                    if (revokeId != null) require(decision.fields["approval_to_revoke_id"] == revokeId)
+                    require(decision.fields["comparison_hash"] == OracleCardCodec.hash(decision.fields.getValue("approval_to_revoke_id").toByteArray(Charsets.UTF_8)))
+                }
+            }
+        }
+        require(native != null || digest(descriptor).equals(row.getString("descriptor_hash"), true))
         require(descriptor.getString("domain") == "releasepass.decision.v1")
         require(descriptor.getString("challenge_id") == row.getString("id") && descriptor.getString("request_id") == row.getString("request_id"))
         require(descriptor.getInt("revision") == row.getInt("revision") && descriptor.getString("action") == row.getString("action"))
@@ -58,6 +83,6 @@ class HttpApprovalApi(private val client: BackendClient) {
         require(descriptor.getLong("expires_at") == row.getLong("expires_at"))
         DecisionChallenge(row.getString("id"), row.getString("request_id"), row.getInt("revision"), row.getString("action"),
             row.getString("card_id"), row.getInt("key_version"), descriptor.toString(2), row.getString("descriptor_hash"),
-            row.getLong("expires_at"), row.epoch("completed_at"), revokeId)
+            row.getLong("expires_at"), row.epoch("completed_at"), revokeId, native?.hex, native?.expiresAt)
     }
 }

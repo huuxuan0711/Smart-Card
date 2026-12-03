@@ -72,7 +72,12 @@ object BackendEvidenceRules {
             BackendAction.REVOCATION_SYNC->fields(v,setOf("expected_version","key_version","signature_hex"))&&positive(v["expected_version"])&&positive(v["key_version"])&&signature(v["signature_hex"])
             BackendAction.COMPLETE_GRANT->fields(v,balance+"card_id")&&balance(v)&&!((v["card_id"] as? String).isNullOrBlank())
             BackendAction.RECONCILE_SPEND->fields(v,balance)&&balance(v)
-            BackendAction.COMPLETE_DECISION->fields(v,setOf("sign_counter","signature_hex"),setOf("quota_receipt"))&&counter(v["sign_counter"])&&signature(v["signature_hex"])&&
+            BackendAction.COMPLETE_DECISION->fields(v,setOf("sign_counter","signature_hex"),setOf("quota_receipt","receipt_hex"))&&counter(v["sign_counter"])&&signature(v["signature_hex"])&&
+                (v["receipt_hex"]==null || run {
+                    val raw = v["receipt_hex"] as? String ?: return@run false
+                    val receipt = runCatching { com.example.smartcard.core.network.OracleCardCodec.decisionReceipt(raw) }.getOrNull()
+                    v["quota_receipt"]==null && receipt!=null && receipt.counter==v["sign_counter"] && receipt.signature.equals(v["signature_hex"] as String, true)
+                })&&
                 (v["quota_receipt"]==null||run { @Suppress("UNCHECKED_CAST") val receipt=v["quota_receipt"] as? Map<String,Any?>;receipt!=null&&fields(receipt,balance)&&balance(receipt)&&receipt["sign_counter"]==v["sign_counter"] })
             else->false
         }

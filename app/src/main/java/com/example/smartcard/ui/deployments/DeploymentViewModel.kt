@@ -25,7 +25,7 @@ data class DeploymentState(val scope: ProjectScope? = null, val account: Account
 
 class DeploymentViewModel(private val route: String, private val requestId: String?, private val deploymentId: String?, private val deviceId: String?,
     auth: AuthRepository, projects: ProjectRepository, private val repository: DeploymentRepository, private val operations: DeploymentOperations,
-    private val runner: DeploymentRunner) : ViewModel() {
+    private val runner: DeploymentRunner, private val connections: ConnectionRepository) : ViewModel() {
     private val mutable = MutableStateFlow(DeploymentState())
     val state = combine(mutable, operations.state, operations.runs) { value, pending, runs -> value.copy(
         pending = pending?.takeIf { it.mutation.scope.sessionGeneration == value.scope?.sessionGeneration }, runAttempted = value.job?.let { RunAttempt(value.scope!!, it.id) in runs } == true)
@@ -115,10 +115,12 @@ class DeploymentViewModel(private val route: String, private val requestId: Stri
             is AppResult.Failure -> update(scope) { it.copy(busy = false, error = result.error, conflict = result.error.status == 409) }
         } }
     }
-    fun run(expectedScope: ProjectScope, expectedJob: Deployment, url: String, pairing: String) {
+    fun run(expectedScope: ProjectScope, expectedJob: Deployment) {
         val s = state.value; val job = s.job ?: return
         if (s.scope != expectedScope || job != expectedJob || !s.editable || s.runAttempted || !DeploymentRules.canRun(job, s.account!!, s.scope.projectId, s.snapshot!!.catalog.frozen)) return
-        when (val configured = runner.configure(s.scope, url, pairing)) { is AppResult.Failure -> { mutable.update { it.copy(error = configured.error) }; return }; else -> Unit }
+        when (val configured = connections.configure(s.scope) { url, pairing -> runner.configure(s.scope, url, pairing) }) {
+            is AppResult.Failure -> { mutable.update { it.copy(error = configured.error) }; return }; else -> Unit
+        }
         mutable.update { it.copy(busy = true, error = null) }; poll?.cancel()
         mutation = viewModelScope.launch {
             val result = operations.run(s.scope, job, s.account)

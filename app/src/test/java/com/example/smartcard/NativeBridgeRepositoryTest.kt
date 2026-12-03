@@ -1,0 +1,209 @@
+package com.example.smartcard
+
+import com.example.smartcard.core.network.HttpTransport
+import com.example.smartcard.core.recovery.*
+import com.example.smartcard.core.session.*
+import com.example.smartcard.data.remote.backend.*
+import com.example.smartcard.data.remote.bridge.HttpCardBridgeRepository
+import com.example.smartcard.data.repository.ProjectAccess
+import com.example.smartcard.domain.model.*
+import com.example.smartcard.domain.repository.ProjectRepository
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class NativeBridgeRepositoryTest {
+    private val card = "00000000-0000-0000-0000-00000000000b"
+    private val owner = "00000000-0000-0000-0000-00000000000a"
+    private val grant = "00000000-0000-0000-0000-000000000010"
+    private class Projects(initial: ProjectState) : ProjectRepository {
+        override val state = MutableStateFlow(initial)
+        override suspend fun refresh() = AppResult.Success(emptyList<Project>())
+        override fun select(projectId: String) = AppResult.Success(Project(projectId, "Project"))
+        override fun clear() { state.value = ProjectState() }
+    }
+    private class Store : RecoveryStore {
+        private var bytes: ByteArray? = null
+        override fun read() = bytes
+        override fun write(bytes: ByteArray) { this.bytes = bytes.copyOf() }
+    }
+    private data class Call(val path: String, val method: String, val token: String?, val pairing: String?, val body: String?)
+    private inner class Transport : HttpTransport() {
+        val calls = mutableListOf<Call>()
+        var authenticated = false
+        var failPin = false
+        var lostClaim = false
+        var accepted = false
+        var connectedCard = card
+        var archived = false
+        var profile = JSONObject().put("display_name", "Owner").put("employee_code", "NV001").put("email", "a@b.vn").put("department", "IT").put("job_title", "Approver")
+        override suspend fun request(server: String, path: String, method: String, token: String?, body: String?,
+            idempotencyKey: String?, upload: File?, bridgePairing: String?, binary: ByteArray?, contentType: String): Response {
+            calls += Call(path, method, token, bridgePairing, body)
+            val result = when (path) {
+                "/health" -> "{}"
+                "/readers" -> """{"readers":["Oracle Reader"]}"""
+                "/connect", "/disconnect" -> "{}"
+                "/capabilities" -> """{"quota_supported":true,"applet_version":3}"""
+                "/session" -> JSONObject().put("backend_authenticated", authenticated).put("card_id", connectedCard).put("user_id", owner).toString()
+                "/verify-pin" -> {
+                    if (failPin) return Response(400, """{"detail":{"code":"PIN_INVALID","retries":2,"sw":"63C2"}}""", "correlation", null)
+                    authenticated = true; """{"verified":true,"pin_change_required":false}"""
+                }
+                "/decisions/sign" -> return Response(400, """{"detail":{"code":"PIN_INVALID","retries":1}}""", null, null)
+                "/oracle/cards/$card/quota-grants" -> """[{"id":"$grant","card_id":"$card","owner_id":"$owner","amount":"20","status":"${if (accepted) "ACCEPTED" else "PENDING_ACCEPTANCE"}","claim_expires_at":4102444800}]"""
+                "/quota/claim" -> {
+                    if (lostClaim) throw IOException("response lost")
+                    accepted = true; """{"backend_accepted":true}"""
+                }
+                "/quota/reconcile" -> """{"card_id":"$card","source":"card-and-verified-ledger"}"""
+                "/oracle/cards/$card/quota" -> """{"balance":"4","grant_sequence":"1","sign_counter":"18446744073709551615"}"""
+                "/quota" -> """{"card_id":"$card","source":"card-and-verified-ledger","balance":"4","grant_sequence":"1","sign_counter":"18446744073709551615"}"""
+                "/storage" -> """{"receipt_count":${if (archived) 0 else 1},"receipt_capacity":32,"sign_counter":"18446744073709551615"}"""
+                "/profile" -> {
+                    if (method == "POST") {
+                        val fields = JSONObject(body!!); fields.keys().forEach { profile.put(it, fields.get(it)) }
+                    }
+                    JSONObject().put("profile", profile).put("source", "card").toString()
+                }
+                "/profile/sync" -> """{"synced":true}"""
+                "/receipts/archive" -> { archived = true; """{"archived":1,"counter_preserved":"18446744073709551615"}""" }
+                "/decisions/complete" -> """{"backend_accepted":true}"""
+                "/receipts?offset=0&limit=32" -> {
+                    val raw = javaClass.getResource("/oracle-v3/release-receipt.hex")!!.readText().trim()
+                    if (archived) """{"total":0,"receipts":[],"grant_receipts":[]}"""
+                    else """{"total":1,"receipts":[{"index":0,"kind":"DECISION","sign_counter":"18446744073709551615","descriptor":{},"receipt_hex":"$raw"}],"grant_receipts":[]}"""
+                }
+                else -> error("Unexpected call $method $path")
+            }
+            return Response(200, result, null, null)
+        }
+    }
+    private suspend fun fixture(admin: Boolean = false, block: suspend (HttpCardBridgeRepository, Transport, ProjectScope, RecoveryJournal, SessionStore) -> Unit) {
+        val coroutines = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val sessions = SessionStore(coroutines, EpochClock { 1000 })
+            val actor = Account(owner, "owner", true, admin, if (admin) emptyList() else listOf(Membership("project", "Project", ProjectRole.APPROVER)))
+            val session = sessions.establish(sessions.beginAttempt(), "login-token", "https://backend.example", actor, 2000)!!
+            val projects = Projects(ProjectState(session.generation, selected = Project("project", "Project")))
+            val journal = RecoveryJournal(Store())
+            val transport = Transport()
+            val recovery = NetworkRecovery(journal, { sessions.lease() }, projects)
+            val repository = HttpCardBridgeRepository(BackendClient(transport, recovery), ProjectAccess(sessions, projects))
+            val scope = ProjectScope(session.generation, "project")
+            assertTrue(repository.configure(scope, "http://127.0.0.1:8766", "pairing") is AppResult.Success)
+            block(repository, transport, scope, journal, sessions)
+        } finally { coroutines.cancel() }
+    }
+    @Test fun discoveryAndPinErrorsUseBridgeEnvelopeWithoutEndingBackendLogin() = runBlocking {
+        fixture { repo, http, scope, _, sessions ->
+            assertEquals(listOf("Oracle Reader"), (repo.readers(scope) as AppResult.Success).value)
+            assertTrue(repo.connect(scope, "Oracle Reader") is AppResult.Success)
+            assertFalse(repo.state.value.authenticated)
+            http.failPin = true
+            val failure = (repo.verifyPin(scope, "123456") as AppResult.Failure).error
+            assertEquals("PIN_INVALID", failure.code); assertEquals(2, failure.pinRetries)
+            assertNotNull(sessions.state.value.session)
+            assertEquals(1, http.calls.count { it.path == "/verify-pin" })
+            assertTrue(http.calls.filter { it.path != "/health" }.all { it.token == "login-token" && it.pairing == "pairing" })
+        }
+    }
+    @Test fun signingNeverRetriesAndRejectsWrongConnectedCard() = runBlocking {
+        fixture { repo, http, scope, journal, _ ->
+            repo.connect(scope, "Oracle Reader"); repo.verifyPin(scope, "123456")
+            val api = HttpApprovalApi(BackendClient(http))
+            val body = javaClass.getResource("/oracle-v3/release.json")!!.readText()
+            val row = JSONObject(body)
+            val envelope = JSONObject().put("id", row.getString("id")).put("card_id", card).put("expires_at", row.getLong("expires_at"))
+                .put("descriptor_hex", javaClass.getResource("/oracle-v3/release.hex")!!.readText().trim())
+            val challenge = api.challenge(body, nativeBody = envelope.toString())
+            http.connectedCard = "other"
+            assertEquals("CARD_OWNER_MISMATCH", (repo.sign(scope, challenge, "123456") as AppResult.Failure).error.code)
+            assertEquals(0, http.calls.count { it.path == "/decisions/sign" })
+            http.connectedCard = card
+            assertEquals("PIN_INVALID", (repo.sign(scope, challenge, "123456") as AppResult.Failure).error.code)
+            assertEquals(1, http.calls.count { it.path == "/decisions/sign" })
+            assertTrue(journal.state.value.isEmpty())
+        }
+    }
+    @Test fun uncertainClaimBlocksDuplicateAndBackendAcceptedGrantResolvesIt() = runBlocking {
+        fixture { repo, http, scope, journal, _ ->
+            repo.connect(scope, "Oracle Reader"); repo.verifyPin(scope, "123456")
+            val selected = (repo.grants(scope) as AppResult.Success).value.single()
+            http.lostClaim = true
+            assertEquals("NETWORK_ERROR", (repo.claim(scope, selected, "123456") as AppResult.Failure).error.code)
+            assertTrue(journal.state.value.single().guarded)
+            assertEquals("RECOVERY_REQUIRED", (repo.claim(scope, selected, "123456") as AppResult.Failure).error.code)
+            assertEquals(1, http.calls.count { it.path == "/quota/claim" })
+            http.accepted = true
+            repo.grants(scope)
+            assertTrue(journal.state.value.isEmpty())
+        }
+    }
+    @Test fun successfulClaimRequiresBackendReadback() = runBlocking {
+        fixture { repo, http, scope, journal, _ ->
+            repo.connect(scope, "Oracle Reader"); repo.verifyPin(scope, "123456")
+            val selected = (repo.grants(scope) as AppResult.Success).value.single()
+            assertTrue(repo.claim(scope, selected, "123456") is AppResult.Success)
+            assertEquals(1, http.calls.count { it.path == "/quota/claim" })
+            assertTrue(journal.state.value.isEmpty())
+        }
+    }
+    @Test fun recoverySubmitsMatchingReceiptWithoutSigningAgain() = runBlocking {
+        fixture { repo, http, scope, _, _ ->
+            repo.connect(scope, "Oracle Reader"); repo.verifyPin(scope, "123456")
+            val challenge = DecisionChallenge("00000000-0000-0000-0000-000000000001", "request", 2, "RELEASE", card, 8, "{}",
+                com.example.smartcard.core.network.OracleCardCodec.decision(javaClass.getResource("/oracle-v3/release.hex")!!.readText().trim()).hash, 1890000300, null)
+            assertEquals(true, (repo.complete(scope, challenge) as AppResult.Success).value)
+            assertEquals(0, http.calls.count { it.path == "/decisions/sign" })
+            assertEquals(0, JSONObject(http.calls.single { it.path == "/decisions/complete" }.body!!).getInt("receipt_index"))
+        }
+    }
+    @Test fun adminCanConnectForProvisioningWithoutAcquiringApproverPermission() = runBlocking {
+        fixture(admin = true) { repo, http, scope, _, _ ->
+            assertTrue(repo.connect(scope, "Oracle Reader") is AppResult.Success)
+            val challenge = DecisionChallenge("challenge", "request", 1, "RELEASE", card, 1, "{}", "hash", 2000, null)
+            assertEquals("FORBIDDEN", (repo.sign(scope, challenge, "123456") as AppResult.Failure).error.code)
+            assertEquals(0, http.calls.count { it.path == "/decisions/sign" })
+        }
+    }
+    @Test fun snapshotAndProfileWritePreserveIdentityAndReadBackCardContent() = runBlocking {
+        fixture { repo, http, scope, journal, _ ->
+            repo.connect(scope, "Oracle Reader"); repo.verifyPin(scope, "123456")
+            val snapshot = (repo.snapshot(scope) as AppResult.Success).value
+            assertEquals(card, snapshot.cardId); assertEquals("18446744073709551615", snapshot.counter)
+            assertEquals(1, snapshot.receiptCount)
+            assertTrue(repo.saveProfile(scope, snapshot.profile.copy(displayName = "Tên mới")) is AppResult.Success)
+            assertEquals("Tên mới", http.profile.getString("display_name"))
+            assertTrue(journal.state.value.isEmpty())
+            assertEquals("PROFILE_INVALID", (repo.saveProfile(scope, snapshot.profile.copy(employeeCode = "changed")) as AppResult.Failure).error.code)
+            assertEquals(1, http.calls.count { it.path == "/profile" && it.method == "POST" })
+        }
+    }
+    @Test fun explicitReconciliationResolvesSpentDecisionButDoesNotSubmitApproval() = runBlocking {
+        fixture { repo, http, scope, journal, _ ->
+            repo.connect(scope, "Oracle Reader"); repo.verifyPin(scope, "123456")
+            val raw = javaClass.getResource("/oracle-v3/release.hex")!!.readText().trim()
+            val decision = com.example.smartcard.core.network.OracleCardCodec.decision(raw)
+            journal.begin(RecoveryJournal.owner("https://backend.example", owner), "/decisions/sign", "POST", null, "fingerprint",
+                "${decision.fields.getValue("challenge_id")}~request~RELEASE~~${decision.hash}", "project", true)
+            assertTrue(repo.reconcile(scope) is AppResult.Success)
+            assertTrue(journal.state.value.isEmpty())
+            assertEquals(0, http.calls.count { it.path == "/decisions/sign" || it.path == "/decisions/complete" })
+        }
+    }
+    @Test fun archiveRequiresReadbackAndPreservesCounter() = runBlocking {
+        fixture { repo, http, scope, journal, _ ->
+            repo.connect(scope, "Oracle Reader"); repo.verifyPin(scope, "123456")
+            assertEquals(1, (repo.archive(scope) as AppResult.Success).value)
+            val snapshot = (repo.snapshot(scope) as AppResult.Success).value
+            assertEquals(0, snapshot.receiptCount); assertEquals("18446744073709551615", snapshot.counter)
+            assertTrue(journal.state.value.isEmpty())
+            assertEquals(1, http.calls.count { it.path == "/receipts/archive" })
+        }
+    }
+}

@@ -1,3 +1,5 @@
+> Cập nhật 03/12/2026: giữ API cũ và nối contract Oracle V3 từ backend tích hợp `bb107945`; 22 endpoint `/oracle` được sử dụng qua Bridge native hoặc trực tiếp cho descriptor/checkpoint/grants. Màn Thẻ có đọc/ghi hồ sơ/ảnh, nhận/đối soát quota, archive/ACK; Admin có enrollment/thu hồi. Luồng ký lấy descriptor nhị phân trước xác nhận, complete nhận raw receipt V3. Bảng bên dưới vẫn ghi các API cũ và công cụ proof thủ công tương ứng. Xem [BRIDGE_INTEGRATION.md](BRIDGE_INTEGRATION.md).
+
 # Đối chiếu Android với backend ReleasePass
 
 Ngày đối chiếu: 01/12/2026. Nguồn: `management-web-ReleasePass/backend/app/main.py`, toàn bộ `routers/*.py` và schema tương ứng trong workspace; 101 cặp HTTP method/path. Bảng này xác nhận mã Android có lối gọi tương ứng, **không phải kết quả E2E với server đang chạy**. Không suy ra API từ tài liệu đề xuất.

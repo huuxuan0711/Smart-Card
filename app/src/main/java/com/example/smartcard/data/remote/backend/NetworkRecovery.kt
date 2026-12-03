@@ -8,9 +8,18 @@ import org.json.JSONObject
 
 class NetworkRecovery(private val journal:RecoveryJournal,private val lease:()->SessionStore.Lease?,private val projects:ProjectRepository,private val spendReconciled:(Long,String)->Unit={_,_->}) {
     fun owner():String?=lease()?.let { RecoveryJournal.owner(it.serverUrl,it.account.id) }
+    fun confirmedBridge(path: String, token: String) {
+        val session = lease()?.takeIf { it.token == token } ?: return
+        journal.confirmedBridge(RecoveryJournal.owner(session.serverUrl, session.account.id), path)
+    }
+    fun reconciledNativeSpend(token: String, challengeId: String, descriptorHash: String) {
+        val session = lease()?.takeIf { it.token == token } ?: return
+        journal.reconciledNativeSpend(RecoveryJournal.owner(session.serverUrl, session.account.id), challengeId, descriptorHash)
+        spendReconciled(session.generation, challengeId)
+    }
     fun begin(server:String,path:String,method:String,token:String?,body:String?,key:String?,binaryHash:String?,bridge:Boolean,explicitReference:String?=null):String? {
         val session=lease()?.takeIf { it.token==token } ?: return null
-        if(method=="GET"||path.startsWith("/auth/")||bridge&&path !in setOf("/decisions/sign","/change-pin","/profile","/profile/sync","/quota/claim","/quota/reconcile","/receipts/archive","/enrollments/personalize","/control/sync")&&!path.endsWith("/run"))return null
+        if(method=="GET"||path.startsWith("/auth/")||bridge&&path !in setOf("/decisions/sign","/change-pin","/profile","/profile/sync","/profile/photo","/quota/claim","/quota/reconcile","/receipts/archive","/enrollments/personalize","/control/sync")&&!path.endsWith("/run"))return null
         if(!bridge&&server!=session.serverUrl)return null
         val json=body?.let { runCatching { JSONObject(it) }.getOrNull() }
         val public=JSONObject()
@@ -27,6 +36,15 @@ class NetworkRecovery(private val journal:RecoveryJournal,private val lease:()->
     fun observe(server:String,path:String,token:String?,body:String) {
         val session=lease()?.takeIf { it.serverUrl==server&&it.token==token } ?: return
         val owner=RecoveryJournal.owner(session.serverUrl,session.account.id)
+        if (path.matches(Regex("/oracle/cards/[^/]+/quota-grants"))) {
+            val rows = org.json.JSONArray(body)
+            for (index in 0 until rows.length()) {
+                val row = rows.getJSONObject(index)
+                if (row.getString("card_id") == path.split('/')[3] && row.getString("owner_id") == session.account.id && row.getString("status") == "ACCEPTED")
+                    journal.observed(owner, row.getString("id"), "grant", "ACCEPTED")
+            }
+            return
+        }
         if(path.matches(Regex("/release-requests/[^/]+/approvals"))) {
             try {
                 val rows=org.json.JSONArray(body)
@@ -40,6 +58,7 @@ class NetworkRecovery(private val journal:RecoveryJournal,private val lease:()->
         }
         val json=runCatching { JSONObject(body) }.getOrNull() ?: return
         try {
+            if (path.matches(Regex("/cards/[^/]+")) && json.getString("id") == path.split('/')[2] && json.optString("status") == "ACTIVE") journal.enrolled(owner, json.getString("id"))
             when {
                 (path.matches(Regex("/cards/[^/]+"))||path.matches(Regex("/cards/[^/]+/pin-events"))&&json.optString("owner_id")==session.account.id) && json.has("pin_changed_at") -> journal.observed(owner,json.getString("id"),"pin","${json.getInt("version")}:${json.getLong("pin_changed_at")}")
                 path.matches(Regex("/deployments/[^/]+")) -> journal.observed(owner,json.getString("id"),"deployment",json.getString("status"))

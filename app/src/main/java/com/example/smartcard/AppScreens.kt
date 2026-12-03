@@ -4,6 +4,7 @@ package com.example.smartcard
 internal object AppScreens {
     data class Screen(val layout: Int, val title: Int)
     val screens = mapOf(
+        "flow_guide" to Screen(R.layout.fragment_flow_guide, R.string.flow_guide_title),
         "backend_tools" to Screen(R.layout.fragment_backend_tools, R.string.backend_tools_title),
         "recovery" to Screen(R.layout.fragment_account_list, R.string.account_recovery_title),
         "quota_grants" to Screen(R.layout.fragment_quota_list, R.string.title_quota_grants),
@@ -39,12 +40,12 @@ internal object AppScreens {
         "admin" to Screen(R.layout.fragment_account_list, R.string.title_admin),
         "members" to Screen(R.layout.fragment_account_list, R.string.title_members),
         "admin_cards" to Screen(R.layout.fragment_account_list, R.string.title_admin_cards),
-        "enrollment" to Screen(R.layout.fragment_backend_tools, R.string.title_enrollment),
+        "enrollment" to Screen(R.layout.fragment_approval, R.string.title_enrollment),
         "admin_grant" to Screen(R.layout.fragment_admin_grant, R.string.title_admin_grant),
         "policy" to Screen(R.layout.fragment_account_list, R.string.title_policy),
         "release_control" to Screen(R.layout.fragment_account_list, R.string.title_release_control),
         "audit" to Screen(R.layout.fragment_account_list, R.string.title_audit),
-        "connection" to Screen(R.layout.fragment_account_list, R.string.title_connection),
+        "connection" to Screen(R.layout.fragment_connection, R.string.title_connection),
         "card_auth" to Screen(R.layout.fragment_approval, R.string.title_card_auth),
         "ui_states" to Screen(R.layout.fragment_unavailable, R.string.title_ui_states)
     )

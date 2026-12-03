@@ -11,6 +11,8 @@ import org.json.JSONObject
 
 /** Shared error contract for JSON calls and streaming APK uploads. */
 class BackendClient(private val transport: HttpTransport, private val recovery: NetworkRecovery? = null) {
+    suspend fun confirmBridge(path: String, token: String) = withContext(Dispatchers.IO) { recovery?.confirmedBridge(path, token); Unit }
+    suspend fun reconciledNativeSpend(token: String, challengeId: String, descriptorHash: String) = withContext(Dispatchers.IO) { recovery?.reconciledNativeSpend(token, challengeId, descriptorHash); Unit }
     suspend fun download(server:String,path:String,token:String,file:File,maxBytes:Long) {
         try { checked(transport.download(server,path,token,file,maxBytes)) }
         catch(cancelled:CancellationException){file.delete();throw cancelled}
@@ -23,7 +25,7 @@ class BackendClient(private val transport: HttpTransport, private val recovery: 
         catch(cancelled: CancellationException) { throw cancelled }
         catch(_: IOException) { throw ApiFailure(AppFailure("NETWORK_ERROR")) }
         if(response.status !in 200..299 || response.body.isBlank()&&method=="DELETE" || runCatching { org.json.JSONTokener(response.body).nextValue() }.getOrNull().let { it is JSONObject || it is org.json.JSONArray })
-            withContext(Dispatchers.IO) { recovery?.response(record,response.status,runCatching { JSONObject(response.body).optJSONObject("error")?.optString("code") }.getOrNull()) }
+            withContext(Dispatchers.IO) { recovery?.response(record,response.status,error(response.body, false)?.optString("code")) }
         checked(response)
         return response.bytes
     }
@@ -34,19 +36,24 @@ class BackendClient(private val transport: HttpTransport, private val recovery: 
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: IOException) { throw ApiFailure(AppFailure("NETWORK_ERROR")) }
         if(response.status !in 200..299 || response.body.isBlank()&&method=="DELETE" || runCatching { org.json.JSONTokener(response.body).nextValue() }.getOrNull().let { it is JSONObject || it is org.json.JSONArray })
-            withContext(Dispatchers.IO) { recovery?.response(record,response.status,runCatching { JSONObject(response.body).optJSONObject("error")?.optString("code") }.getOrNull()) }
-        checked(response)
+            withContext(Dispatchers.IO) { recovery?.response(record,response.status,error(response.body, bridgePairing != null)?.optString("code")) }
+        checked(response, bridgePairing != null)
         if((method=="GET"||method=="POST"&&path.matches(Regex("/signing-challenges/[^/]+/quota-reconcile|/quota-grants/[^/]+/complete|/cards/[^/]+/pin-events")))&&bridgePairing==null)withContext(Dispatchers.IO) { recovery?.observe(server,path,token,response.body) }
         return response.body
     }
-    private fun checked(response: HttpTransport.Response) {
+    private fun error(body: String, bridge: Boolean): JSONObject? = runCatching {
+        val json = JSONObject(body)
+        if (bridge) json.optJSONObject("detail") else json.optJSONObject("error")
+    }.getOrNull()
+    private fun checked(response: HttpTransport.Response, bridge: Boolean = false) {
         if (response.status !in 200..299) {
-            val error = runCatching { JSONObject(response.body).getJSONObject("error") }.getOrNull()
+            val error = error(response.body, bridge)
             val fields = error?.optJSONArray("field_errors")
             throw ApiFailure(AppFailure(error?.optString("code")?.takeIf { it.isNotBlank() } ?: "HTTP_ERROR", response.status,
                 if (fields == null) emptyMap() else (0 until fields.length()).mapNotNull { index ->
                     fields.optJSONObject(index)?.let { it.optString("field") to it.optString("message") }
-                }.toMap(), response.correlationId, response.retryAfter))
+                }.toMap(), response.correlationId, response.retryAfter,
+                (error?.opt("retries") as? Int)?.takeIf { bridge && it in 0..15 }))
         }
     }
 }

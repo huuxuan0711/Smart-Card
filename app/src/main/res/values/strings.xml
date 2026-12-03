@@ -133,7 +133,7 @@
     <string name="title_policy">Chính sách phát hành</string>
     <string name="title_release_control">Kiểm soát phát hành</string>
     <string name="title_audit">Nhật ký hệ thống</string>
-    <string name="title_connection">Kết nối</string>
+    <string name="title_connection">Cài đặt kết nối</string>
     <string name="title_card_auth">Xác thực thẻ</string>
     <string name="title_ui_states">Trạng thái hệ thống</string>
     <string name="action_understood">Đóng</string>
@@ -279,14 +279,14 @@
     <string name="approval_card_select">Chọn thẻ của tôi</string>
     <string name="approval_card_empty">Chưa có thẻ đang hoạt động</string>
     <string name="approval_bridge_url">Địa chỉ Card Bridge</string>
-    <string name="approval_bridge_pairing">Mã pairing</string>
+    <string name="approval_bridge_pairing">Mã ghép nối</string>
     <string name="approval_bridge_reader">Tên đầu đọc</string>
     <string name="approval_bridge_connect">Kết nối thẻ</string>
     <string name="approval_bridge_disconnect">Ngắt kết nối</string>
     <string name="approval_bridge_authenticate">Xác thực PIN</string>
-    <string name="approval_bridge_ready">Phiên Bridge đã xác thực</string>
-    <string name="approval_bridge_unverified">Chưa xác thực phiên Bridge</string>
-    <string name="approval_bridge_disconnected">Chưa kết nối Card Bridge</string>
+    <string name="approval_bridge_ready">Thẻ đã xác thực</string>
+    <string name="approval_bridge_unverified">Thẻ đã kết nối, chờ xác thực</string>
+    <string name="approval_bridge_disconnected">Chưa kết nối thẻ</string>
     <string name="approval_pin">PIN của thẻ</string>
     <string name="approval_pin_format">PIN gồm 6–12 chữ số.</string>
     <string name="approval_pin_invalid">PIN không đúng. Vui lòng kiểm tra trước khi thử lại.</string>
@@ -503,7 +503,7 @@
     <string name="account_card_metadata">Thẻ: %1$s\nChủ thẻ: %2$s\nTrạng thái: %3$s\nKhóa: v%4$d · %5$s\nPIN: %6$s\nKhóa hết hạn: %7$s\nPIN hết hạn: %8$s\nCounter: %9$s\nFingerprint: %10$s\nThu hồi: %11$s\nĐồng bộ thu hồi: %12$s</string>
     <string name="account_receipt_metadata">Biên nhận: %1$s\nThẻ: %2$s\nKhóa: v%3$d\nCounter: %4$s\nDescriptor hash: %5$s\nChữ ký: %6$s\nLưu trữ: %7$s</string>
     <string name="account_receipts_backend">Biên nhận đã lưu trên hệ thống. Chưa thể lưu lô biên nhận và giải phóng bộ nhớ thẻ từ ứng dụng.</string>
-    <string name="account_enrollment_pending">Chưa thể cấp thẻ từ ứng dụng. Việc cấp thẻ cần thực hiện tại máy tính có kết nối thẻ; danh sách sẽ cập nhật khi hệ thống ghi nhận đăng ký hoàn tất.</string>
+    <string name="account_enrollment_pending">Cấp thẻ qua đầu đọc trong mục Thao tác thẻ.</string>
     <string name="account_confirm_action">Xác nhận %1$s?\n%2$s</string>
     <string name="account_check_fields">Kiểm tra các trường bắt buộc và lựa chọn.</string>
     <string name="account_connection_title">Kết nối và phiên</string>
@@ -584,4 +584,63 @@
     <string name="backend_hash_error">Mã băm APK tải xuống không khớp dữ liệu máy chủ.</string>
     <string name="backend_spend_reconciled">Lượt ký đã được đối soát. Giao dịch này chưa tạo phê duyệt. Tải lại yêu cầu trước khi tạo phiên ký mới.</string>
     <string name="preview_read_only">Bản xem trước chỉ hiển thị dữ liệu mẫu.</string>
+    <string name="native_card_operations">Thao tác thẻ</string>
+    <string name="native_readers">Chọn đầu đọc và kết nối</string>
+    <string name="native_read">Đọc dữ liệu trên thẻ</string>
+    <string name="native_complete">Nộp lại biên nhận đã ký</string>
+    <string name="native_complete_confirm">Nộp biên nhận gốc của quyết định này lên máy chủ?</string>
+    <string name="native_profile_edit">Sửa hồ sơ trên thẻ</string>
+    <string name="native_profile_sync">Đồng bộ hồ sơ từ thẻ lên máy chủ</string>
+    <string name="native_photo_read">Đọc ảnh trên thẻ</string>
+    <string name="native_photo_write">Lưu ảnh lên thẻ</string>
+    <string name="native_claim">Nhận hạn mức lên thẻ</string>
+    <string name="native_reconcile">Đối soát hạn mức</string>
+    <string name="native_archive">Lưu trữ và giải phóng biên nhận</string>
+    <string name="native_archive_confirm">Lưu biên nhận lên máy chủ và giải phóng bộ nhớ thẻ sau khi máy chủ xác nhận?</string>
+    <string name="native_enroll">Cấp thẻ qua đầu đọc</string>
+    <string name="native_personalize">Hoàn tất cấp thẻ</string>
+    <string name="native_revoke_sync">Đồng bộ thu hồi xuống thẻ</string>
+    <string name="native_confirm">Xác nhận thao tác</string>
+    <string name="native_profile_saved">Đã lưu hồ sơ trên thẻ.</string>
+    <string name="native_profile_synced">Đã đồng bộ hồ sơ lên máy chủ.</string>
+    <string name="native_grant_received">Đã nhận hạn mức lên thẻ và máy chủ đã ghi nhận.</string>
+    <string name="native_quota_reconciled">Đã đối soát hạn mức.</string>
+    <string name="native_archived">Đã lưu trữ biên nhận và giải phóng bộ nhớ thẻ.</string>
+    <string name="native_photo_loaded">Đã đọc ảnh trên thẻ.</string>
+    <string name="native_photo_empty">Thẻ chưa có ảnh.</string>
+    <string name="native_photo_saved">Đã lưu ảnh trên thẻ.</string>
+    <string name="native_enrollment_prepared">Đã chuẩn bị yêu cầu cấp thẻ.</string>
+    <string name="native_enrolled">Đã cấp thẻ và đăng ký với máy chủ. Vui lòng kết nối lại.</string>
+    <string name="native_revoked">Đã ghi trạng thái thu hồi xuống thẻ.</string>
+    <string name="native_card_summary">Thẻ: %1$s
+Số dư: %2$s
+Lượt ký: %3$s
+Biên nhận: %4$d/%5$d</string>
+    <string name="native_descriptor">Bằng chứng thẻ V3
+Hiệu lực phê duyệt đến: %1$s
+%2$s</string>
+    <string name="native_pin_retries">PIN không đúng. Còn %1$d lần thử.</string>
+    <string name="native_profile_invalid">Hồ sơ vượt giới hạn dữ liệu trên thẻ hoặc chứa ký tự không hợp lệ.</string>
+    <string name="native_receipt_missing">Không tìm thấy biên nhận của quyết định này trên thẻ.</string>
+    <string name="native_card_mismatch">Thẻ đang kết nối không khớp với chủ thẻ hoặc quyết định đã chọn.</string>
+    <string name="native_pin_sync_pending">PIN đã đổi trên thẻ nhưng chưa đồng bộ xong. Kết nối lại bằng PIN mới.</string>
+    <string name="native_not_revoked">Thẻ đang hoạt động, chưa có lệnh thu hồi cần đồng bộ.</string>
+    <string name="native_no_grants">Không có khoản cấp đang chờ nhận trên thẻ này.</string>
+    <string name="native_pin_reused">PIN mới đã được sử dụng trước đây. Hãy chọn PIN khác.</string>
+    <string name="native_claim_status">Hạn mức được cập nhật sau khi thẻ và máy chủ xác nhận nhận thành công.</string>
+    <string name="connection_server">Máy chủ</string>
+    <string name="connection_service">Dịch vụ thẻ và triển khai</string>
+    <string name="connection_service_address">Địa chỉ dịch vụ</string>
+    <string name="connection_save">Lưu cài đặt</string>
+    <string name="connection_saved">Đã lưu cài đặt kết nối.</string>
+    <string name="connection_server_locked">Đăng xuất để thay đổi máy chủ.</string>
+    <string name="connection_server_configured">Máy chủ đã được cấu hình.</string>
+    <string name="connection_not_configured">Chưa cấu hình kết nối</string>
+    <string name="connection_setup_required">Thiết lập kết nối và mã ghép nối trong Cài đặt kết nối để tiếp tục.</string>
+    <string name="connection_paired">Đã lưu mã ghép nối cho phiên hiện tại.</string>
+    <string name="connection_not_paired">Chưa có mã ghép nối cho phiên hiện tại.</string>
+    <string name="connection_choose_reader">Chọn đầu đọc</string>
+    <string name="connection_connect_card">Kết nối thẻ</string>
+    <string name="connection_bridge_invalid">Địa chỉ dịch vụ thẻ không hợp lệ.</string>
+    <string name="connection_save_failed">Chưa lưu được cài đặt. Vui lòng thử lại.</string>
 </resources>

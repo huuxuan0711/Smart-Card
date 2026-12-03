@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.smartcard.*
 import com.example.smartcard.domain.model.*
 import com.example.smartcard.ui.common.LiveUiText
+import com.example.smartcard.ui.common.AppGuides
+import com.example.smartcard.ui.common.GuideTopic
 import com.example.smartcard.ui.releases.ReleaseRowAdapter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.smartcard.ui.common.showForView
@@ -25,8 +27,8 @@ import kotlinx.coroutines.flow.combine
 
 class LiveAccountController(private val fragment:Fragment,private val route:String) {
     companion object {
-        val routes=setOf("admin","members","admin_cards","card_detail","enrollment","policy","release_control","audit","profile","photo","change_pin","receipts","receipt_detail","archives","connection","recovery")
-        val accountRoutes=setOf("admin","admin_cards","card_detail","enrollment","audit","profile","photo","receipts","receipt_detail","archives","connection","recovery")
+        val routes=setOf("admin","members","admin_cards","card_detail","enrollment","policy","release_control","audit","profile","photo","change_pin","receipts","receipt_detail","archives","recovery")
+        val accountRoutes=setOf("admin","admin_cards","card_detail","enrollment","audit","profile","photo","receipts","receipt_detail","archives","recovery")
     }
     private val host get()=fragment.requireActivity() as MainActivity
     private val container get()=(host.application as ReleasePassApplication).container
@@ -37,10 +39,14 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
     private val picker=if(route=="photo")fragment.registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)model?.selectPhoto(uri)}else null
     private fun open(route:String,key:String?=null,id:String?=null)=host.navigate(route,if(key==null)null else Bundle().apply{putString(key,id)})
     fun bind(view:View) {
-        val title=when(route){"profile"->R.string.account_profile_title;"photo"->R.string.account_photo_title;"receipts","archives","receipt_detail"->R.string.account_receipts_title;"connection"->R.string.account_connection_title;else->null}
+        val title=when(route){"profile"->R.string.account_profile_title;"photo"->R.string.account_photo_title;"receipts","archives","receipt_detail"->R.string.account_receipts_title;else->null}
         title?.let { host.findViewById<TextView>(R.id.page_title).setText(it) }
         if(route=="recovery"){RecoveryBinding.bind(fragment,view);return}
         val vm=ViewModelProvider(fragment,container.accountFactory(route,fragment.arguments?.getString("card_id"),fragment.arguments?.getString("receipt_id")))[AccountFeatureViewModel::class.java];model=vm
+        view.findViewById<View>(R.id.account_help).apply {
+            isVisible = route == "change_pin"
+            setOnClickListener { AppGuides.show(fragment, GuideTopic.forError(vm.state.value.error?.code, GuideTopic.PIN)) }
+        }
         view.findViewById<View>(R.id.account_refresh).setOnClickListener { vm.refresh() }
         view.findViewById<View>(R.id.account_retry).setOnClickListener { vm.retry() }
         view.findViewById<View>(R.id.account_recovery).setOnClickListener { open("recovery") }
@@ -84,7 +90,7 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
                 "change_pin"->{view.findViewById<View>(R.id.pin_change).isEnabled=s.editable&&container.bridge.state.value.connected&&s.cards.any { it.status=="ACTIVE" };for(id in listOf(R.id.pin_old,R.id.pin_new,R.id.pin_confirm))view.findViewById<View>(id).isEnabled=s.editable}
                 else->{
                     val rows=AccountRows.rows(view.context,s,route,fragment.arguments?.getString("card_id"))
-                    val finalRows=if(route=="connection")listOf(com.example.smartcard.ui.releases.ReleaseRow("logout",fragment.getString(R.string.live_logout),fragment.getString(R.string.account_connection_details,container.settings.baseUrl,s.account?.username ?: "—",AccountRows.time(container.auth.state.value.session?.expiresAt))))else rows
+                    val finalRows=rows
                     adapter?.submitList(finalRows)
                     view.findViewById<View>(R.id.account_empty).isVisible=!s.loading&&s.error==null&&finalRows.isEmpty()
                     view.findViewById<TextView>(R.id.account_summary).text=when {route in setOf("receipts","receipt_detail","archives")->fragment.getString(R.string.account_receipts_backend);s.projectId==null&&route in setOf("admin","members","policy","release_control")->fragment.getString(R.string.account_admin_project_required);else->s.account?.username.orEmpty()}

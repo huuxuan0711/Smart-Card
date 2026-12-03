@@ -74,10 +74,14 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
                 "/quota-grants/$id/${if (request.action == BackendAction.CLAIM_TICKET) "claim" else "complete"}"}
             BackendAction.ARCHIVE_RECEIPTS,BackendAction.PIN_EVENT->{val card=directory.cards.single { it.id==request.resourceId };own(card,lease.account);"/cards/$id/${if (request.action == BackendAction.PIN_EVENT) "pin-events" else "receipt-archives"}"}
             BackendAction.REVOCATION_SYNC->{require(body.getInt("expected_version")==record!!.version);"/cards/$id/revocation-sync"}
-            BackendAction.COMPLETE_DECISION->{val challenge=f.getValue("challenge_id");val row=JSONObject(api.get(s,t,"/signing-challenges/${apiId(challenge)}"));approvalApi.challenge(row.toString());val release=releaseApi.detail(s,t,row.getString("request_id"))
+            BackendAction.COMPLETE_DECISION->{val challenge=f.getValue("challenge_id");val row=JSONObject(api.get(s,t,"/signing-challenges/${apiId(challenge)}"));val checked=checkedChallenge(s,t,row.toString());val release=releaseApi.detail(s,t,row.getString("request_id"))
                 require(release.projectId==projectId&&lease.account.id in release.approverIds&&release.requesterId!=lease.account.id)
                 require(directory.cards.any { it.id==row.getString("card_id")&&it.ownerId==lease.account.id })
                 if(!body.isNull("quota_receipt"))require(body.getJSONObject("quota_receipt").getString("operation_id")==challenge)
+                if (checked.nativeDescriptorHex != null) {
+                    val receipt = com.example.smartcard.core.network.OracleCardCodec.decisionReceipt(body.getString("receipt_hex"))
+                    require(receipt.decision.hex == checked.nativeDescriptorHex && receipt.decision.hash == checked.descriptorHash)
+                } else require(body.isNull("receipt_hex"))
                 "/signing-challenges/${apiId(challenge)}/complete"}
             BackendAction.RECONCILE_SPEND->{val challenge=f.getValue("challenge_id");require(body.getString("operation_id")==challenge);"/signing-challenges/${apiId(challenge)}/quota-reconcile"}
             BackendAction.CONFIRM_RESTORE->{body.put("expected_version",record!!.version).put("reason",f.getValue("reason").trim());"/quota-reconciliation/confirm"}
@@ -111,12 +115,17 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
                 val page=JSONObject(api.get(s,t,"/cards/$id/receipt-archives?offset=$offset&limit=30"));require(page.getInt("offset")==offset)
                 val items=page.getJSONArray("items");for(i in 0 until items.length())require(items.getJSONObject(i).getString("card_id")==record.id)
                 val next=offset+items.length();BackendOutcome(page.toString(2),"receipts-${record.id}-$offset.json",nextCursor=if(items.length()>0&&next<page.getInt("total"))next.toString()else null)}
-            BackendTool.DECISION_COMPLETE->{val raw=api.get(s,t,"/signing-challenges/$id");val json=JSONObject(raw);approvalApi.challenge(raw);require(json.getString("id")==record.id)
+            BackendTool.DECISION_COMPLETE->{val raw=api.get(s,t,"/signing-challenges/$id");val json=JSONObject(raw);val checked=checkedChallenge(s,t,raw);require(json.getString("id")==record.id)
                 val release=releaseApi.detail(s,t,json.getString("request_id"));require(release.projectId==projectId&&lease.account.id in release.approverIds&&lease.account.id!=release.requesterId)
+                checked.nativeDescriptorHex?.let { json.put("descriptor_hex", it) }
                 BackendOutcome(json.toString(2),"challenge-${record.id}.json",resourceId=record.id)}
             else->BackendOutcome(JSONObject(record.fields).toString(2))
         }
         guard(scope,projectId,tool,lease.account);result
+    }
+    private suspend fun checkedChallenge(server: String, token: String, body: String): DecisionChallenge {
+        val native = if (approvalApi.needsNativeDescriptor(body)) api.get(server, token, "/oracle/signing-challenges/${apiId(JSONObject(body).getString("id"))}") else null
+        return approvalApi.challenge(body, nativeBody = native)
     }
     override suspend fun artifact(scope:AccountScope,projectId:String,record:BackendRecord,file:File)=access.execute(scope) { lease->
         guard(scope,projectId,BackendTool.ARTIFACTS,lease.account)

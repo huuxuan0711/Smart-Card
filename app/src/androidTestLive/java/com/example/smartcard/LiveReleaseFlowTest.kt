@@ -178,7 +178,7 @@ class LiveReleaseFlowTest {
                 ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                     await(scenario) { destination(it) == R.id.loginFragment }
                     step(scenario) {
-                        it.findViewById<TextView>(R.id.login_server).text = server.url
+                        configureFixtureBackend(it, server.url)
                         it.findViewById<TextView>(R.id.login_username).text = user
                         it.findViewById<TextView>(R.id.login_password).text = "fixture-password"
                         it.findViewById<View>(R.id.login_submit).performClick()

@@ -46,7 +46,7 @@ open class HttpTransport {
             val correlation = UUID.randomUUID().toString()
             val connection = URL(server + path).openConnection() as HttpURLConnection
             try {
-                connection.connectTimeout = 10_000; connection.readTimeout = 10_000
+                connection.connectTimeout = 10_000; connection.readTimeout = if (bridgePairing != null) 120_000 else 10_000
                 connection.instanceFollowRedirects = false; connection.useCaches = false
                 connection.requestMethod = method
                 connection.setRequestProperty("Accept", "application/json")

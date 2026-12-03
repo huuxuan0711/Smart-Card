@@ -21,7 +21,7 @@ class ProfilePhotos(private val context: Context) {
         try {
             for(quality in listOf(90,80,65,45,25)) {
                 val output=ByteArrayOutputStream();scaled.compress(Bitmap.CompressFormat.JPEG,quality,output)
-                if(output.size()<=32768)return@withContext output.toByteArray()
+                if(output.size()<=32000)return@withContext output.toByteArray()
             }
             error("Photo too large")
         } finally { if(scaled!==decoded)scaled.recycle();decoded.recycle() }

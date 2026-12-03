@@ -17,6 +17,8 @@ import com.example.smartcard.ui.common.LiveUiText
 import com.example.smartcard.ui.releases.*
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.smartcard.ui.common.showForView
+import com.example.smartcard.ui.common.AppGuides
+import com.example.smartcard.ui.common.GuideTopic
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -25,6 +27,7 @@ object RecoveryBinding {
     fun bind(fragment:Fragment,view:View) {
         val host=fragment.requireActivity() as MainActivity
         val container=(host.application as ReleasePassApplication).container
+        view.findViewById<View>(R.id.account_help).apply { isVisible = true; setOnClickListener { AppGuides.show(fragment, GuideTopic.RECOVERY) } }
         var query=""
         var readFailure:AppFailure?=null
         fun records()=container.recoveryJournal.state.value.filter { it.owner==container.recoveryNetwork.owner() }
@@ -61,6 +64,7 @@ object RecoveryBinding {
                 com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,tool,parts.getOrNull(2));return
             }
             val route=when {
+                record.bridge && path in setOf("/enrollments/personalize", "/quota/claim", "/quota/reconcile", "/profile", "/profile/sync", "/profile/photo", "/receipts/archive", "/control/sync") -> "card"
                 path=="/decisions/sign"->"requests"
                 path.endsWith("/run")->"deployment_detail"
                 path=="/change-pin"->"change_pin"
@@ -86,6 +90,7 @@ object RecoveryBinding {
                 record.path.endsWith("/run")->record.reference?.substringBefore('~')?.let { "/deployments/${apiId(it)}" }
                 record.path=="/decisions/sign"->record.reference?.split('~')?.let { if(it.size==5)"/release-requests/${apiId(it[1])}/approvals" else "/signing-challenges/${apiId(it.first())}" }
                 record.path=="/change-pin"->record.reference?.substringBefore('~')?.let { "/cards/${apiId(it)}" }
+                record.path=="/enrollments/personalize"->record.reference?.let { "/cards/${apiId(it)}" }
                 else->null
             }
             if(path==null){related(record);return}

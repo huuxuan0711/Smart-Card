@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="22dp" android:baselineAligned="false">
+        <TextView android:id="@+id/flow_guide_position" style="@style/Text.ReleasePass.Caption" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/flow_guide_close" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/modal_close" />
+    </LinearLayout>
+    <TextView android:id="@+id/flow_guide_audience" style="@style/Text.ReleasePass.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="22dp" android:layout_marginBottom="12dp" android:textColor="@color/rp_teal" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/flow_guide_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="22dp" android:layout_marginBottom="8dp" android:indeterminate="false" app:trackThickness="4dp" app:trackCornerRadius="2dp" app:indicatorColor="@color/rp_teal" />
+    <androidx.viewpager2.widget.ViewPager2 android:id="@+id/flow_guide_pager" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:saveEnabled="false" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="22dp" android:paddingTop="8dp" android:paddingBottom="16dp">
+        <TextView style="@style/Text.ReleasePass.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginBottom="8dp" android:text="@string/flow_guide_swipe" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+            <com.google.android.material.button.MaterialButton android:id="@+id/flow_guide_previous" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="@string/flow_guide_previous" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/flow_guide_next" style="@style/Widget.ReleasePass.Button.Primary" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/flow_guide_next" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

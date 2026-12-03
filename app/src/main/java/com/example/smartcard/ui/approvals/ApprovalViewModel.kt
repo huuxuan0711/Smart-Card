@@ -15,12 +15,16 @@ data class ApprovalState(val scope: ProjectScope? = null, val account: Account? 
     val acknowledged: Boolean = false, val consent: Boolean = false, val challenge: DecisionChallenge? = null,
     val creationUnknown: Boolean = false, val attempted: Boolean = false, val uncertain: Boolean = false,
     val recorded: RecordedDecision? = null, val expired: Boolean = false, val bridge: BridgeStatus = BridgeStatus(),
-    val url: String = "http://127.0.0.1:8765", val reader: String = "", val revocationReason: String = "")
+    val revocationReason: String = "",
+    val nativeCard: NativeCardSnapshot? = null, val nativeGrants: List<NativeQuotaGrant> = emptyList(),
+    val enrollment: NativeEnrollment? = null, val enrollmentUsers: List<ManagedUser> = emptyList(), val message: String? = null,
+    val nativePhoto: NativeCardPhoto? = null)
 
 /** Signing is an explicit state machine. PIN/pairing never enter StateFlow or saved state. */
 class ApprovalViewModel(private val route: String, private val requestId: String?, private val revokeId: String?,
     private val auth: AuthRepository, private val projects: ProjectRepository, private val approvals: ApprovalRepository,
-    private val bridge: CardBridgeRepository, private val reviews: ComparisonReviews, private val pending: PendingDecisions, private val clock: EpochClock) : ViewModel() {
+    private val bridge: CardBridgeRepository, private val reviews: ComparisonReviews, private val pending: PendingDecisions, private val clock: EpochClock,
+    private val photos: com.example.smartcard.data.local.ProfilePhotos? = null) : ViewModel() {
     private val mutable = MutableStateFlow(ApprovalState())
     val state = combine(mutable, bridge.state) { ui, connection -> ui.copy(bridge = connection) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ApprovalState())
@@ -62,7 +66,7 @@ class ApprovalViewModel(private val route: String, private val requestId: String
                         val result = approvals.verify(scope, requestId ?: throw ApprovalFailure(AppFailure("NOT_FOUND", 404))).data()
                         update(scope) { it.copy(loading = false, verification = result) }
                     }
-                    "card", "card_auth" -> {
+                    "card", "card_auth", "enrollment" -> {
                         val cards = approvals.cards(scope).data()
                         update(scope) { it.copy(loading = false, cards = cards, cardId = cards.firstOrNull { it.status == "ACTIVE" }?.id) }
                     }
@@ -101,20 +105,71 @@ class ApprovalViewModel(private val route: String, private val requestId: String
         if (s.busy || s.challenge != null || s.creationUnknown || s.attempted || s.cards.none { it.id == id && it.status == "ACTIVE" }) return
         mutable.update { it.copy(cardId = id) }; creationKey = null; creationBody = null
     }
-    fun url(value: String) { if (!mutable.value.busy) mutable.update { it.copy(url = value) } }
-    fun reader(value: String) { if (!mutable.value.busy) mutable.update { it.copy(reader = value) } }
     fun reason(value: String) { if (!mutable.value.busy && mutable.value.challenge == null && !mutable.value.creationUnknown) mutable.update { it.copy(revocationReason = value) } }
-    fun connect(pairing: String) {
+    fun refreshNative() {
         val s = mutable.value; val scope = s.scope ?: return
-        if (s.busy) return
-        val configured = bridge.configure(scope, s.url, pairing)
-        if (configured is AppResult.Failure) { mutable.update { it.copy(error = configured.error) }; return }
-        if (s.reader.isBlank()) { mutable.update { it.copy(error = AppFailure("READER_NOT_FOUND")) }; return }
-        work(scope) { bridge.connect(scope, s.reader).data(); Unit }
+        if (s.busy || !bridge.state.value.authenticated) return
+        work(scope) {
+            val snapshot = bridge.snapshot(scope).data()
+            val grants = bridge.grants(scope).data()
+            update(scope) { it.copy(nativeCard = snapshot, nativeGrants = grants, message = null) }
+        }
     }
-    fun disconnect() {
+    private fun nativeAction(message: String, refresh: Boolean = true, block: suspend (ProjectScope) -> Unit) {
         val s = mutable.value; val scope = s.scope ?: return
-        if (!s.busy) work(scope) { bridge.disconnect(scope).data(); Unit }
+        if (s.busy || route !in setOf("card", "card_auth", "enrollment")) return
+        work(scope) {
+            block(scope)
+            val snapshot = if (refresh) bridge.snapshot(scope).data() else null
+            val grants = if (refresh) bridge.grants(scope).data() else emptyList()
+            update(scope) { it.copy(nativeCard = snapshot ?: it.nativeCard, nativeGrants = if (refresh) grants else it.nativeGrants, message = message) }
+        }
+    }
+    fun saveNativeProfile(profile: NativeCardProfile) = nativeAction("profile_saved") { bridge.saveProfile(it, profile).data() }
+    fun syncNativeProfile() = nativeAction("profile_synced") { bridge.syncProfile(it).data() }
+    fun claimNative(grant: NativeQuotaGrant, pin: String) = nativeAction("grant_received") { bridge.claim(it, grant, pin).data() }
+    fun reconcileNative() = nativeAction("quota_reconciled") { bridge.reconcile(it).data() }
+    fun archiveNative() = nativeAction("receipts_archived") { bridge.archive(it).data() }
+    fun loadNativePhoto() = nativeAction("photo_loaded", refresh = false) { scope ->
+        val photo = bridge.photo(scope).data()
+        update(scope) { it.copy(nativePhoto = photo) }
+    }
+    fun uploadNativePhoto(uri: android.net.Uri) = nativeAction("photo_saved", refresh = false) { scope ->
+        val bytes = try { requireNotNull(photos).read(uri) } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { throw ApprovalFailure(AppFailure("PHOTO_INVALID")) }
+        bridge.savePhoto(scope, bytes).data()
+        val photo = bridge.photo(scope).data()
+        update(scope) { it.copy(nativePhoto = photo) }
+    }
+    fun loadEnrollmentUsers() {
+        val s = mutable.value; val scope = s.scope ?: return
+        if (s.busy || s.account?.isAdmin != true) return
+        work(scope) { val users = bridge.enrollmentUsers(scope).data(); update(scope) { it.copy(enrollmentUsers = users) } }
+    }
+    fun consumeEnrollmentUsers() { mutable.update { it.copy(enrollmentUsers = emptyList()) } }
+    fun prepareEnrollment(user: ManagedUser) = nativeAction("enrollment_prepared", refresh = false) { scope ->
+        val enrollment = bridge.prepareEnrollment(scope, user).data()
+        update(scope) { it.copy(enrollment = enrollment) }
+    }
+    fun personalize(profile: NativeCardProfile, pin: String) {
+        val enrollment = mutable.value.enrollment ?: return
+        nativeAction("enrolled", refresh = false) { scope ->
+            bridge.personalize(scope, enrollment, profile, pin).data()
+            update(scope) { it.copy(enrollment = null, nativeCard = null, nativePhoto = null) }
+        }
+    }
+    fun syncRevocation() = nativeAction("control_synced", refresh = false) { scope ->
+        val revoked = bridge.syncRevocation(scope).data()
+        if (!revoked) throw ApprovalFailure(AppFailure("CARD_NOT_REVOKED"))
+        update(scope) { it.copy(nativeCard = null, nativePhoto = null) }
+    }
+    fun recoverDecision() {
+        val s = mutable.value; val scope = s.scope ?: return; val challenge = s.challenge ?: return
+        if (s.busy || !s.attempted || s.recorded != null) return
+        work(scope) {
+            bridge.complete(scope, challenge).data()
+            readRecorded(scope, challenge)
+        }
     }
     fun verifyPin(pin: String) {
         val s = mutable.value; val scope = s.scope ?: return
@@ -202,7 +257,7 @@ class ApprovalViewModel(private val route: String, private val requestId: String
         }
     }
     private fun work(scope: ProjectScope, block: suspend () -> Unit) {
-        mutable.update { it.copy(busy = true, error = null) }
+        mutable.update { it.copy(busy = true, error = null, message = null) }
         operation = viewModelScope.launch {
             try { block() }
             catch (cancelled: CancellationException) { throw cancelled }

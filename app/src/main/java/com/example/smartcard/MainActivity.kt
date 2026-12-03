@@ -52,9 +52,9 @@ class MainActivity : AppCompatActivity() {
             )
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            navigation.isVisible = workspaceModel.state.value.selected != null && navController.currentDestination?.id !in setOf(R.id.loginFragment, R.id.projectsFragment) && keyboard.bottom == 0
+            navigation.isVisible = workspaceModel.state.value.selected != null && navController.currentDestination?.id !in setOf(R.id.loginFragment, R.id.projectsFragment, R.id.connectionFragment, R.id.flowGuideFragment) && keyboard.bottom == 0
             findViewById<View>(R.id.brand_header).isVisible = keyboard.bottom == 0 &&
-                resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+                resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE && navController.currentDestination?.id != R.id.flowGuideFragment
             findViewById<View>(R.id.screen_heading).isVisible = keyboard.bottom == 0
             insets
         }
@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
             findViewById<View>(R.id.page_subtitle).isVisible = false
             findViewById<View>(R.id.back_button).isVisible = destination.id !in AppNavigation.topLevelDestinations &&
                 destination.id != R.id.loginFragment && (destination.id != R.id.projectsFragment || workspaceModel.state.value.selected != null)
-            findViewById<View>(R.id.project_selector).isVisible = destination.id != R.id.loginFragment
+            findViewById<View>(R.id.project_selector).isVisible = workspaceModel.state.value.session != null && destination.id !in setOf(R.id.loginFragment, R.id.connectionFragment, R.id.flowGuideFragment)
             findViewById<View>(R.id.project_freeze).isVisible = false
             ViewCompat.requestApplyInsets(root)
             // Also guard restored entries and callers using NavController directly.
@@ -95,6 +95,10 @@ class MainActivity : AppCompatActivity() {
 
     internal fun navigate(destination: String, arguments: Bundle? = null) {
         if (!liveDestinationAllowed(destination)) return
+        if (destination in setOf("connection", "flow_guide")) {
+            navController.navigate(AppNavigation.destinations.getValue(destination).action, arguments)
+            return
+        }
         if (isAccountFeature(destination)) {
             val entry = AppNavigation.destinations.getValue(destination)
             if (navController.currentDestination?.hierarchy?.none { it.id == entry.graph } == true) {
@@ -171,10 +175,10 @@ class MainActivity : AppCompatActivity() {
         return navController.navigateUp() || super.onSupportNavigateUp()
     }
 
-    private fun isAccountFeature(route: String) = route == "backend_tools" || route in com.example.smartcard.ui.quota.LiveQuotaController.routes || route in com.example.smartcard.ui.account.LiveAccountController.accountRoutes
+    private fun isAccountFeature(route: String) = route in setOf("connection", "flow_guide", "backend_tools") || route in com.example.smartcard.ui.quota.LiveQuotaController.routes || route in com.example.smartcard.ui.account.LiveAccountController.accountRoutes
     private fun liveDestinationAllowed(route: String): Boolean {
         val state = workspaceModel.state.value
-        if (state.session == null) return route == "login"
+        if (state.session == null) return route in setOf("login", "connection", "flow_guide")
         if (!RoutePermissions.allows(route, state.session.account, state.selected?.id)) {
             Snackbar.make(findViewById(R.id.main), R.string.live_forbidden, Snackbar.LENGTH_LONG).show(); return false
         }
@@ -192,7 +196,12 @@ class MainActivity : AppCompatActivity() {
         val route = navController.currentDestination?.id?.let(AppNavigation::routeFor)
         if (state.session == null) {
             displayedScope = null
-            if (route != "login" || navController.previousBackStackEntry != null) {
+            if (route in setOf("connection", "flow_guide")) {
+                if (navController.previousBackStackEntry?.destination?.id != R.id.loginFragment) {
+                    clearWorkspaceStack(); navController.navigate(R.id.action_require_login)
+                    navController.navigate(AppNavigation.destinations.getValue(route!!).action)
+                }
+            } else if (route != "login" || navController.previousBackStackEntry != null) {
                 clearWorkspaceStack(); navController.navigate(R.id.action_require_login)
             }
         } else if (state.selected == null) {
@@ -227,6 +236,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
-        val liveRoutes = setOf("home", "projects", "more", "backend_tools") + com.example.smartcard.ui.releases.LiveReleaseController.routes + com.example.smartcard.ui.approvals.LiveApprovalController.routes + com.example.smartcard.ui.quota.LiveQuotaController.routes + com.example.smartcard.ui.deployments.LiveDeploymentController.routes + com.example.smartcard.ui.account.LiveAccountController.routes
+        val liveRoutes = setOf("home", "projects", "more", "connection", "flow_guide", "backend_tools") + com.example.smartcard.ui.releases.LiveReleaseController.routes + com.example.smartcard.ui.approvals.LiveApprovalController.routes + com.example.smartcard.ui.quota.LiveQuotaController.routes + com.example.smartcard.ui.deployments.LiveDeploymentController.routes + com.example.smartcard.ui.account.LiveAccountController.routes
     }
 }

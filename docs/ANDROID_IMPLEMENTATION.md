@@ -1,3 +1,7 @@
+> Cập nhật giao diện theo vai trò: menu, công cụ, phần dịch vụ kết nối và hướng dẫn ViewPager lấy quyền từ dự án đang chọn qua RoleUiPolicy. Nhiều role được hợp lại; Admin không mặc nhiên là Developer/Approver/Operator. Hướng dẫn có trang riêng cho quản trị, thẻ/hạn mức và tra cứu; giữ bản tổng quan khi chưa đăng nhập. Không thay thế kiểm tra quyền của repository/backend.
+
+> Cập nhật 03/12/2026: Android đã nối JC Oracle V3 theo JC `f2dafa8` và backend tích hợp `bb107945`. Backend mặc định 8001, Bridge 8766. Luồng Thẻ đã có đọc/ghi hồ sơ và ảnh, quota claim/reconcile, archive/ACK, enrollment và thu hồi; ký kiểm tra descriptor TLV V3. Xem [BRIDGE_INTEGRATION.md](BRIDGE_INTEGRATION.md) cho trạng thái hiện tại. Các mục giai đoạn bên dưới mô tả lịch sử trước bản tích hợp; các ghi chú “chưa có Bridge/schema” đã được thay thế bởi bản cập nhật này. Chưa nghiệm thu PC/SC/ADB thật, không chạy UI test.
+
 # Android — MVVM + Repository
 
 ## Phạm vi hiện tại
@@ -243,7 +247,7 @@ Tự động personalize thẻ, ghi hồ sơ/ảnh trực tiếp, đọc lô rec
 
 ## Địa chỉ backend
 
-Trong Debug, mặc định `http://10.0.2.2:8000`: `10.0.2.2` là máy host nhìn từ Android Emulator. Có thể sửa địa chỉ ở form đăng nhập. Backend phải thực sự chạy ở địa chỉ đó và tài khoản phải có sẵn.
+Trong Debug, mặc định `http://10.0.2.2:8001`: `10.0.2.2` là máy host nhìn từ Android Emulator. Có thể sửa địa chỉ ở form đăng nhập. Backend phải thực sự chạy ở địa chỉ đó và tài khoản phải có sẵn.
 
 Debug chỉ cho HTTP với `10.0.2.2`, `127.0.0.1`, `localhost`; địa chỉ khác cần HTTPS. Release chỉ cho HTTPS. URL có thông tin đăng nhập, query hoặc fragment bị từ chối. HTTP redirect không được tự động theo để tránh chuyển credential sang địa chỉ khác.
 

@@ -5,6 +5,7 @@ internal object AppNavigation {
     data class Destination(val id: Int, val action: Int, val graph: Int)
 
     val destinations = mapOf(
+        "flow_guide" to Destination(R.id.flowGuideFragment, R.id.action_open_flow_guide, R.id.nav_graph),
         "backend_tools" to Destination(R.id.backendToolsFragment, R.id.action_open_backend_tools, R.id.nav_more),
         "recovery" to Destination(R.id.recoveryFragment, R.id.action_open_recovery, R.id.nav_more),
         "quota_grants" to Destination(R.id.quotaGrantsFragment, R.id.action_open_quota_grants, R.id.nav_more),
@@ -32,7 +33,7 @@ internal object AppNavigation {
         "history" to Destination(R.id.historyFragment, R.id.action_open_history, R.id.nav_history),
         "archives" to Destination(R.id.archivesFragment, R.id.action_open_archives, R.id.nav_history),
         "more" to Destination(R.id.moreFragment, R.id.action_open_more, R.id.nav_more),
-        "connection" to Destination(R.id.connectionFragment, R.id.action_open_connection, R.id.nav_more),
+        "connection" to Destination(R.id.connectionFragment, R.id.action_open_connection, R.id.nav_graph),
         "ui_states" to Destination(R.id.uiStatesFragment, R.id.action_open_ui_states, R.id.nav_more),
         "artifacts" to Destination(R.id.artifactsFragment, R.id.action_open_artifacts, R.id.nav_more),
         "upload" to Destination(R.id.uploadFragment, R.id.action_open_upload, R.id.nav_more),

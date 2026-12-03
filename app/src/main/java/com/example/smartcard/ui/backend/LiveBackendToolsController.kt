@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.smartcard.*
 import com.example.smartcard.domain.model.*
 import com.example.smartcard.ui.common.LiveUiText
+import com.example.smartcard.core.permissions.RoleUiPolicy
 import com.example.smartcard.ui.common.showForView
 import com.example.smartcard.ui.releases.*
 import com.google.android.material.button.MaterialButton
@@ -68,7 +69,7 @@ class LiveBackendToolsController(private val fragment:Fragment,private val route
                 feature!=null&&BackendAction.entries.any { it.tool==feature&&it.proof }->R.string.backend_proof_note
                 else->R.string.backend_tools_title
             })
-            val rows=if(feature==null)s.account?.let { actor->BackendTool.entries.filter { BackendRules.permitted(it,actor,s.projectId,BuildConfig.DEBUG) }.map { ReleaseRow(it.name,fragment.getString(BackendToolsText.title(it)),"") } }.orEmpty()
+            val rows=if(feature==null)s.account?.let { actor->BackendTool.entries.filter { RoleUiPolicy.toolVisible(it,actor,s.projectId) }.map { ReleaseRow(it.name,fragment.getString(BackendToolsText.title(it)),"") } }.orEmpty()
                 else s.directory.items.map { record->ReleaseRow(record.id,record.title,record.fields.entries.joinToString("\n"){"${it.key}: ${it.value}"}+(record.status?.let { "\n$it" } ?: ""),s.selected==record.id) }
             adapter.submitList(rows.filter { s.query.isBlank()||(it.title+it.body).contains(s.query,true) })
             view.findViewById<View>(R.id.account_empty).isVisible=!s.loading&&rows.isEmpty()&&s.error==null&&feature !in setOf(BackendTool.DECISION_COMPLETE,BackendTool.QUOTA_RECONCILE)

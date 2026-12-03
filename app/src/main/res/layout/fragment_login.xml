@@ -51,22 +51,9 @@
             <Space
                 android:layout_width="1dp"
                 android:layout_height="24dp"/>
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:id="@+id/login_server_input"
-                style="@style/Widget.ReleasePass.TextInput"
-                android:hint="@string/live_server_label"
-                android:layout_marginBottom="14dp">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:id="@+id/login_server"
-                    android:inputType="textUri"
-                    android:saveEnabled="false"
-                    android:importantForAutofill="no"
-                    android:maxLines="1"/>
-            </com.google.android.material.textfield.TextInputLayout>
+            <TextView android:id="@+id/login_connection_status" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/login_connection" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/title_connection" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/login_help" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/modal_login_help"/>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -143,6 +130,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/login_submit"
                 app:icon="@drawable/ic_lucide_arrow_right"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/login_flow_guide" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/flow_guide_title" app:icon="@drawable/ic_lucide_circle_help" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

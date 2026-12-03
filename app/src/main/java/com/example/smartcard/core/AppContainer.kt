@@ -3,6 +3,8 @@ package com.example.smartcard.core
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.smartcard.core.network.HttpTransport
 import com.example.smartcard.core.session.*
 import com.example.smartcard.data.local.BackendSettings
@@ -57,6 +59,10 @@ class AppContainer(context: Context) {
     val quotaOperations = QuotaOperations(quota)
     val deployments: DeploymentRepository = DefaultDeploymentRepository(HttpDeploymentApi(backendClient), releaseApi, approvals, access)
     val deploymentRunner: DeploymentRunner = HttpDeploymentRunner(backendClient, access)
+    val connections: ConnectionRepository = DefaultConnectionRepository(settings, auth, scope, com.example.smartcard.BuildConfig.DEBUG) {
+        bridge.forget(); deploymentRunner.retain(null)
+    }
+    val connectionFactory get() = factory { com.example.smartcard.ui.connection.ConnectionViewModel(connections, auth, projects, bridge) }
     val deploymentOperations = DeploymentOperations(deployments, deploymentRunner)
     private val accountFeatureApi = AccountFeatureApi(backendClient)
     val personal: PersonalRepository = DefaultPersonalRepository(accountFeatureApi, AccountAccess(sessions))
@@ -86,23 +92,29 @@ class AppContainer(context: Context) {
             quotaOperations.retain(session?.let { AccountScope(it.generation, it.account.id) })
             deploymentOperations.retainGeneration(session?.generation)
             deploymentRunner.retain(active?.takeIf { session!!.account.hasRole(it.projectId, ProjectRole.OPERATOR) })
-            bridge.retain(active?.takeIf { session!!.account.hasRole(it.projectId, ProjectRole.APPROVER) })
+            bridge.retain(active?.takeIf { session!!.account.isAdmin || session.account.hasRole(it.projectId, ProjectRole.APPROVER) })
         } }
     }
     private val apkFiles = ApkFiles(context.applicationContext)
     val loginFactory get() = factory { LoginViewModel(auth, settings.baseUrl, clock) }
     val workspaceFactory get() = factory { WorkspaceViewModel(auth, projects) }
+    val flowGuideFactory get() = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+            require(modelClass == com.example.smartcard.ui.guide.FlowGuideViewModel::class.java)
+            return com.example.smartcard.ui.guide.FlowGuideViewModel(extras.createSavedStateHandle(), auth, projects) as T
+        }
+    }
     fun releaseFactory(route: String, requestId: String?) = factory {
         ReleaseFeatureViewModel(route, requestId, auth, projects, inventory, releases, apkFiles)
     }
     fun approvalFactory(route: String, requestId: String?, revokeId: String?) = factory {
-        ApprovalViewModel(route, requestId, revokeId, auth, projects, approvals, bridge, approvalReviews, pendingDecisions, clock)
+        ApprovalViewModel(route, requestId, revokeId, auth, projects, approvals, bridge, approvalReviews, pendingDecisions, clock, profilePhotos)
     }
     fun quotaFactory(route: String, admin: Boolean, cardId: String?, grantId: String?) = factory {
         QuotaViewModel(route, admin, cardId, grantId, auth, quota, quotaOperations, clock)
     }
     fun deploymentFactory(route: String, requestId: String?, deploymentId: String?, deviceId: String?) = factory {
-        DeploymentViewModel(route, requestId, deploymentId, deviceId, auth, projects, deployments, deploymentOperations, deploymentRunner)
+        DeploymentViewModel(route, requestId, deploymentId, deviceId, auth, projects, deployments, deploymentOperations, deploymentRunner, connections)
     }
     init { variant.start(scope, auth, projects) }
 

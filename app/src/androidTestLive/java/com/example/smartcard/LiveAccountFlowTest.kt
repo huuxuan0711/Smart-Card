@@ -29,7 +29,7 @@ class LiveAccountFlowTest {
             await(scenario) { it.findViewById<TextView>(R.id.workspace_project)?.text == "Atlas" }
             step(scenario) {
                 assertEquals("alpha", it.findViewById<TextView>(R.id.workspace_account).text.toString())
-                assertNull(it.findViewById<View>(R.id.home_quota))
+                assertNull(it.findViewById<View>(R.id.workspace_quota))
                 assertTrue(it.findViewById<TextView>(R.id.workspace_roles).text.contains(it.getString(R.string.flow_role_developer)))
             }
             capture("live-workspace")
@@ -41,6 +41,7 @@ class LiveAccountFlowTest {
             await(scenario) { it.findViewById<TextView>(R.id.workspace_project)?.text == "Orion" }
             step(scenario) { assertTrue(it.findViewById<TextView>(R.id.workspace_roles).text.contains(it.getString(R.string.flow_role_approver))) }
             click(scenario, R.id.workspace_logout)
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(android.R.id.button1)).perform(androidx.test.espresso.action.ViewActions.click())
             await(scenario) { destination(it) == R.id.loginFragment }
             assertNull(app.container.auth.state.value.session)
             assertNull(app.container.projects.state.value.selected)
@@ -138,7 +139,7 @@ class LiveAccountFlowTest {
             await(scenario) { destination(it) == R.id.homeFragment }
             step(scenario) { controller(it).navigate(R.id.nav_card) }
             await(scenario) { destination(it) == R.id.homeFragment }
-            step(scenario) { assertNull(it.findViewById<View>(R.id.home_quota)) }
+            step(scenario) { assertNull(it.findViewById<View>(R.id.workspace_quota)) }
         }
     }
 
@@ -152,7 +153,7 @@ class LiveAccountFlowTest {
     private fun login(scenario: ActivityScenario<MainActivity>, server: String, user: String) {
         await(scenario) { it.findViewById<View>(R.id.login_submit) != null }
         step(scenario) {
-            it.findViewById<TextView>(R.id.login_server).text = server
+            configureFixtureBackend(it, server)
             it.findViewById<TextView>(R.id.login_username).text = user
             it.findViewById<TextView>(R.id.login_password).text = "fixture-password"
             it.findViewById<View>(R.id.login_submit).performClick()

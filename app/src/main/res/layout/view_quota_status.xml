@@ -12,7 +12,8 @@
 
 
     <com.google.android.material.button.MaterialButton android:id="@+id/live_quota_resume" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quota_live_resume" android:visibility="gone"/>
-    <com.google.android.material.button.MaterialButton android:id="@+id/live_quota_refresh" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/live_reload"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/quota_help" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/modal_help"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/live_quota_refresh" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/live_reload"/>
 
 
 </LinearLayout>

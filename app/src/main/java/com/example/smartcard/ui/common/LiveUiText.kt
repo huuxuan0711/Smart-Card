@@ -5,7 +5,19 @@ import com.example.smartcard.R
 import com.example.smartcard.domain.model.*
 
 object LiveUiText {
-    fun error(context: Context, failure: AppFailure): String = context.getString(when {
+    fun error(context: Context, failure: AppFailure): String {
+        if (failure.code == "PIN_INVALID" && failure.pinRetries != null) return context.getString(R.string.native_pin_retries, failure.pinRetries)
+        return context.getString(when {
+        failure.code == "CONNECTION_SETUP_REQUIRED" -> R.string.connection_setup_required
+        failure.code == "SIGN_OUT_TO_CHANGE_SERVER" -> R.string.connection_server_locked
+        failure.code == "BRIDGE_URL_INVALID" -> R.string.connection_bridge_invalid
+        failure.code == "SETTINGS_SAVE_FAILED" -> R.string.connection_save_failed
+        failure.code == "PROFILE_INVALID" -> R.string.native_profile_invalid
+        failure.code == "DECISION_RECEIPT_NOT_FOUND" -> R.string.native_receipt_missing
+        failure.code == "CARD_OWNER_MISMATCH" -> R.string.native_card_mismatch
+        failure.code == "PIN_CHANGED_SYNC_REQUIRED" -> R.string.native_pin_sync_pending
+        failure.code == "CARD_NOT_REVOKED" -> R.string.native_not_revoked
+        failure.code == "PIN_REUSED" -> R.string.native_pin_reused
         failure.code == "PREVIEW_READ_ONLY" -> R.string.preview_read_only
         failure.code == "DEPLOYMENT_CONFIRM_REQUIRED" -> R.string.deploy_live_confirm_required
         failure.code == "DEPLOYMENT_NOT_READY" -> R.string.deploy_live_not_ready
@@ -39,10 +51,10 @@ object LiveUiText {
         failure.code == "QUOTA_INSUFFICIENT" -> R.string.approval_quota_insufficient
         failure.code == "QUOTA_RECONCILIATION_REQUIRED" -> R.string.approval_quota_reconciliation
         failure.code in setOf("READER_NOT_FOUND", "NO_CARD", "CARD_REMOVED", "CARD_RESET") -> R.string.approval_reader_missing
-        failure.code == "CARD_SESSION_EXPIRED" -> R.string.approval_bridge_unverified
+        failure.code in setOf("CARD_SESSION_EXPIRED", "CARD_AUTH_REQUIRED", "PIN_REQUIRED", "BRIDGE_SESSION_MISMATCH") -> R.string.approval_bridge_unverified
         failure.code == "CARD_SIGNED_BACKEND_REJECTED" -> R.string.approval_pending
         failure.code == "BRIDGE_CONTRACT_UNSUPPORTED" -> R.string.approval_contract_unsupported
-        failure.code == "SESSION_BUSY" -> R.string.approval_operation_busy
+        failure.code in setOf("SESSION_BUSY", "READER_BUSY") -> R.string.approval_operation_busy
         failure.code == "SCOPE_CHANGED" -> R.string.live_scope_changed
         failure.code == "APK_TOO_LARGE" -> R.string.live_apk_too_large
         failure.code == "APK_POLICY_MISMATCH" -> R.string.live_apk_policy_mismatch
@@ -62,6 +74,7 @@ object LiveUiText {
         failure.code == "VERSION_CONFLICT" -> R.string.live_conflict
         else -> R.string.live_request_error
     })
+    }
     fun roles(context: Context, account: Account, projectId: String): String {
         val roles = account.roles(projectId).map { role -> context.getString(when (role) {
             ProjectRole.DEVELOPER -> R.string.flow_role_developer

@@ -6,6 +6,10 @@ import com.example.smartcard.domain.repository.ApprovalRepository
 import org.json.JSONObject
 
 class DefaultApprovalRepository(private val api: HttpApprovalApi, private val access: ProjectAccess) : ApprovalRepository {
+    private suspend fun challenge(server: String, token: String, body: String, revokeId: String?): DecisionChallenge {
+        val native = if (api.needsNativeDescriptor(body)) api.get(server, token, "/oracle/signing-challenges/${apiId(JSONObject(body).getString("id"))}") else null
+        return api.challenge(body, revokeId, native)
+    }
     override suspend fun review(scope: ProjectScope, id: String) = access.execute(scope) { lease ->
         val path = "/release-requests/${apiId(id)}"
         suspend fun row() = ReleaseDto(JSONObject(api.get(lease.serverUrl, lease.token, path))).toDomain().also { require(it.projectId == scope.projectId && it.id == id) }
@@ -34,7 +38,7 @@ class DefaultApprovalRepository(private val api: HttpApprovalApi, private val ac
             if (latest != release) throw ApiFailure(AppFailure("COMPARISON_STALE", 409))
         }
     }
-    override suspend fun cards(scope: ProjectScope) = access.execute(scope, ProjectRole.APPROVER) { lease ->
+    override suspend fun cards(scope: ProjectScope) = access.execute(scope) { lease ->
         api.cards(api.get(lease.serverUrl, lease.token, "/cards")).filter { it.ownerId == lease.account.id }
     }
     override suspend fun challenge(scope: ProjectScope, review: ApprovalReview, card: RegisteredCard,
@@ -53,7 +57,7 @@ class DefaultApprovalRepository(private val api: HttpApprovalApi, private val ac
             body.put("revision", review.request.revision).put("comparison_version", review.comparison.version).put("comparison_ack", true)
             (if (review.group != null) "/v2" else "") + "/release-requests/${apiId(review.request.id)}/signing-challenges"
         }
-        api.challenge(api.post(lease.serverUrl, lease.token, path, body, key), revokeId).also { challenge ->
+        challenge(lease.serverUrl, lease.token, api.post(lease.serverUrl, lease.token, path, body, key), revokeId).also { challenge ->
             val descriptor = JSONObject(challenge.descriptor)
             require(challenge.requestId == review.request.id && challenge.revision == review.request.revision && challenge.cardId == card.id)
             require(challenge.action == if (revokeId == null) review.request.action else "REVOKE_APPROVAL")
@@ -63,6 +67,14 @@ class DefaultApprovalRepository(private val api: HttpApprovalApi, private val ac
             require(descriptor.getString("package_name") == review.comparison.proposed.packageName && descriptor.getString("version_code") == review.comparison.proposed.versionCode)
             require(descriptor.getString("certificate_sha256") == review.comparison.proposed.certificateSha256)
             require(challenge.keyVersion == card.keyVersion)
+            challenge.nativeDescriptorHex?.let { hex ->
+                val fields = com.example.smartcard.core.network.OracleCardCodec.decision(hex).fields
+                require(fields["release_id"] == review.request.releaseId && fields["requester_id"] == review.request.requesterId)
+                require(fields["version_name"] == review.comparison.proposed.versionName && fields["apk_size"] == review.comparison.proposed.size.toString())
+                require(fields["required_approvals"] == (if (revokeId != null) 1 else review.group?.required ?: 1).toString())
+                if (revokeId != null) require(fields["original_descriptor_hash"] == approval!!.descriptorHash)
+                if (revokeId != null || challenge.action == "ROLLBACK") require(fields["reason_hash"] == com.example.smartcard.core.network.OracleCardCodec.hash((if (revokeId != null) reason!!.trim() else review.request.reason).toByteArray(Charsets.UTF_8)))
+            }
             if (revokeId == null) {
                 require(descriptor.getString("comparison_version") == review.comparison.version)
                 val base = if (descriptor.isNull("base_deployment_id")) null else descriptor.getString("base_deployment_id")
@@ -72,7 +84,7 @@ class DefaultApprovalRepository(private val api: HttpApprovalApi, private val ac
         }
     }
     override suspend fun recorded(scope: ProjectScope, challenge: DecisionChallenge) = access.execute(scope, ProjectRole.APPROVER) { lease ->
-        val current = api.challenge(api.get(lease.serverUrl, lease.token, "/signing-challenges/${apiId(challenge.id)}"), challenge.revokesApprovalId)
+        val current = challenge(lease.serverUrl, lease.token, api.get(lease.serverUrl, lease.token, "/signing-challenges/${apiId(challenge.id)}"), challenge.revokesApprovalId)
         require(current.copy(descriptor = challenge.descriptor, completedAt = challenge.completedAt) == challenge)
         if (current.completedAt == null) null
         else if (challenge.revokesApprovalId != null) {

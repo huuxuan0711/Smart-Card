@@ -9,7 +9,7 @@ import java.util.UUID
 interface RecoveryStore { fun read():ByteArray?; fun write(bytes:ByteArray) }
 data class RecoveryRecord(val id:String,val owner:String,val path:String,val method:String,val key:String?,val fingerprint:String,
     val reference:String?,val projectId:String?,val bridge:Boolean,val at:Long,val attempts:Int=1) {
-    val guarded get()=bridge && (path.endsWith("/run")||path=="/decisions/sign"||path=="/change-pin"||path=="/quota/claim")
+    val guarded get()=bridge && (path.endsWith("/run")||path=="/decisions/sign"||path=="/change-pin"||path=="/quota/claim"||path=="/enrollments/personalize")
     val family get()=if(bridge&&path.endsWith("/run"))reference?.split('~')?.getOrNull(1)?.let { "bridge-run:$it" } ?: path else path.substringBefore('?')
 }
 class RecoveryConflict:Exception()
@@ -37,7 +37,10 @@ class RecoveryJournal(private val store:RecoveryStore,private val now:()->Long={
     }
     @Synchronized fun response(id:String,status:Int,code:String?=null) {
         val record=mutable.value.find { it.id==id } ?: return
-        val definiteRefusal=if(record.bridge)code in setOf("BRIDGE_PAIRING_REQUIRED","PIN_INVALID","PIN_FORMAT_INVALID") else record.attempts==1&&status in 400..499&&status!=408
+        val definiteRefusal=if(record.bridge)code in setOf("BRIDGE_PAIRING_REQUIRED","PIN_INVALID","PIN_FORMAT_INVALID") ||
+            record.path in setOf("/decisions/sign", "/quota/claim", "/change-pin") && code in setOf("CARD_BLOCKED", "PIN_CHANGE_REQUIRED") ||
+            record.path == "/change-pin" && code == "PIN_REUSED"
+            else record.attempts==1&&status in 400..499&&status!=408
         if(definiteRefusal || status in 200..299&&!record.bridge)commit(mutable.value.filterNot { it.id==id })
     }
     @Synchronized fun observed(owner:String,reference:String,kind:String,status:String) {
@@ -66,10 +69,24 @@ class RecoveryJournal(private val store:RecoveryStore,private val now:()->Long={
         if(type!="APPROVAL_SPENT"||status!="RECONCILED")return
         commit(mutable.value.filterNot { it.owner==owner&&it.bridge&&it.path=="/decisions/sign"&&it.reference?.substringBefore('~')==challengeId })
     }
+    @Synchronized fun reconciledNativeSpend(owner: String, challengeId: String, descriptorHash: String) {
+        commit(mutable.value.filterNot {
+            val parts = it.reference?.split('~').orEmpty()
+            it.owner == owner && it.bridge && it.path == "/decisions/sign" && parts.size == 5 && parts[0] == challengeId &&
+                parts[2] in setOf("RELEASE", "ROLLBACK") && parts[4].equals(descriptorHash, true)
+        })
+    }
     @Synchronized fun acknowledge(owner:String,id:String):Boolean {
         val record=mutable.value.find { it.owner==owner&&it.id==id } ?: return false
         if(record.guarded)return false
         commit(mutable.value.filterNot { it.id==id });return true
+    }
+    @Synchronized fun confirmedBridge(owner: String, path: String) {
+        require(path in setOf("/profile", "/profile/sync", "/profile/photo", "/quota/reconcile", "/receipts/archive", "/control/sync"))
+        commit(mutable.value.filterNot { it.owner == owner && it.bridge && it.path == path })
+    }
+    @Synchronized fun enrolled(owner: String, cardId: String) {
+        commit(mutable.value.filterNot { it.owner == owner && it.bridge && it.path == "/enrollments/personalize" && it.reference == cardId })
     }
     private fun commit(records:List<RecoveryRecord>){if(records==mutable.value)return;store.write(encode(records));mutable.value=records}
     companion object {

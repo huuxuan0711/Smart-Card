@@ -16,6 +16,8 @@ import com.example.smartcard.*
 import com.example.smartcard.core.session.QuotaMutation
 import com.example.smartcard.domain.model.*
 import com.example.smartcard.ui.common.LiveUiText
+import com.example.smartcard.ui.common.AppGuides
+import com.example.smartcard.ui.common.GuideTopic
 import com.example.smartcard.ui.releases.*
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -36,6 +38,10 @@ class LiveQuotaController(private val fragment: Fragment, private val route: Str
         val container = (host.application as ReleasePassApplication).container
         val vm = ViewModelProvider(fragment, container.quotaFactory(route, admin, fragment.arguments?.getString("card_id"), fragment.arguments?.getString("grant_id")))[QuotaViewModel::class.java]
         view.findViewById<View>(R.id.live_quota_refresh).setOnClickListener { vm.refresh() }
+        view.findViewById<View>(R.id.quota_help).setOnClickListener {
+            val ui = vm.state.value
+            AppGuides.show(fragment, if (ui.pending != null) GuideTopic.RECOVERY else GuideTopic.forError(ui.error?.code, GuideTopic.QUOTA))
+        }
         view.findViewById<View>(R.id.live_quota_resume).setOnClickListener {
             val pending = vm.state.value.pending ?: return@setOnClickListener
             val details = when (val mutation = pending.mutation) {
@@ -69,7 +75,7 @@ class LiveQuotaController(private val fragment: Fragment, private val route: Str
         view.findViewById<View>(R.id.live_quota_history)?.setOnClickListener { open("quota_history", vm.state.value.cardId) }
         view.findViewById<View>(R.id.live_quota_create)?.setOnClickListener { open("admin_grant", vm.state.value.cardId) }
         if (route == "admin_grant") bindForm(view, vm)
-        view.findViewById<View>(R.id.live_quota_claim)?.setOnClickListener { vm.state.value.detail?.let { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.QUOTA_CLAIM,it.id) } }
+        view.findViewById<View>(R.id.live_quota_claim)?.setOnClickListener { host.navigate("card") }
         if (route == "quota_claim") view.findViewById<View>(R.id.live_quota_cancel).setOnClickListener {
             val ui = vm.state.value; val grant = ui.detail ?: return@setOnClickListener; val scope = ui.scope ?: return@setOnClickListener
             val input = fragment.layoutInflater.inflate(R.layout.dialog_release_reason, null) as TextInputLayout

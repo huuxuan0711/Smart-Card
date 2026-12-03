@@ -169,7 +169,7 @@ class LiveQuotaFlowTest {
             try { ActivityScenario.launch(MainActivity::class.java).use { s ->
                 await(s) { it.findViewById<View>(R.id.login_submit) != null }
                 step(s) {
-                    it.findViewById<TextView>(R.id.login_server).text = server.url; it.findViewById<TextView>(R.id.login_username).text = user
+                    configureFixtureBackend(it, server.url); it.findViewById<TextView>(R.id.login_username).text = user
                     it.findViewById<TextView>(R.id.login_password).text = "fixture-password"; it.findViewById<View>(R.id.login_submit).performClick()
                 }
                 if (!noProjects) {

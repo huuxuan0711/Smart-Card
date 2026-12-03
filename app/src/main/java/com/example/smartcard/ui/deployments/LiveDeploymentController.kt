@@ -13,6 +13,10 @@ import com.example.smartcard.*
 import com.example.smartcard.core.session.*
 import com.example.smartcard.domain.model.*
 import com.example.smartcard.ui.common.LiveUiText
+import com.example.smartcard.ui.common.showForView
+import com.example.smartcard.ui.common.AppDialogs
+import com.example.smartcard.ui.common.AppGuides
+import com.example.smartcard.ui.common.GuideTopic
 import com.example.smartcard.ui.releases.ReleaseRow
 import com.example.smartcard.ui.releases.ReleaseRowAdapter
 import com.google.android.material.checkbox.MaterialCheckBox
@@ -27,7 +31,6 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
     }
     private val host get() = fragment.requireActivity() as MainActivity
     private var runnerDialog: Dialog? = null
-    private var runnerInput: View? = null
     private fun open(route: String, key: String, id: String, device: String? = null) = host.navigate(route, Bundle().apply {
         putString(key, id); device?.let { putString("device_id", it) }
     })
@@ -38,6 +41,10 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
         view.findViewById<View>(R.id.deploy_csv)?.apply { isVisible=true;setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.CSV) } }
         view.findViewById<View>(R.id.deploy_mark_unknown)?.apply { isVisible=container.auth.state.value.session?.account?.isAdmin==true;setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.MARK_UNKNOWN,fragment.arguments?.getString("deployment_id")) } }
         view.findViewById<View>(R.id.deploy_refresh).setOnClickListener { vm.refresh() }
+        view.findViewById<View>(R.id.deploy_help).setOnClickListener {
+            val ui = vm.state.value
+            AppGuides.show(fragment, if (ui.job?.status == "UNKNOWN") GuideTopic.RECOVERY else GuideTopic.forError(ui.error?.code, GuideTopic.DEPLOYMENT))
+        }
         view.findViewById<View>(R.id.deploy_resume).setOnClickListener {
             val pending = vm.state.value.pending ?: return@setOnClickListener
             val operation = pending.mutation
@@ -68,9 +75,8 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
             view.findViewById<View>(R.id.prepare_run).setOnClickListener {
                 val draft = vm.prepareDraft() ?: return@setOnClickListener
                 val context = vm.state.value.context ?: return@setOnClickListener
-                MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.deploy_live_prepare)
-                    .setMessage(fragment.getString(R.string.deploy_live_prepare_confirm, context.request.releaseId, context.request.deviceId, draft.second.runnerId))
-                    .setNegativeButton(R.string.picker_cancel, null).setPositiveButton(R.string.picker_apply) { _, _ -> vm.prepare(draft) }.show()
+                AppDialogs.confirm(fragment, R.string.deploy_live_prepare,
+                    fragment.getString(R.string.deploy_live_prepare_confirm, context.request.releaseId, context.request.deviceId, draft.second.runnerId)) { vm.prepare(draft) }
             }
         }
         if (route == "rollback") {
@@ -79,9 +85,8 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
             view.findViewById<TextInputEditText>(R.id.rollback_reason).apply { setText(vm.state.value.reason); doAfterTextChanged { vm.reason(it.toString()) } }
             view.findViewById<View>(R.id.rollback_submit).setOnClickListener {
                 val draft = vm.rollbackDraft() ?: return@setOnClickListener
-                MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.deploy_live_save_rollback)
-                    .setMessage(fragment.getString(R.string.deploy_live_rollback_confirm, draft.second.targetId, draft.second.approverIds.joinToString { DeploymentText.name(vm.state.value, it) }, draft.second.reason))
-                    .setNegativeButton(R.string.picker_cancel, null).setPositiveButton(R.string.picker_apply) { _, _ -> vm.rollback(draft) }.show()
+                AppDialogs.confirm(fragment, R.string.deploy_live_save_rollback,
+                    fragment.getString(R.string.deploy_live_rollback_confirm, draft.second.targetId, draft.second.approverIds.joinToString { DeploymentText.name(vm.state.value, it) }, draft.second.reason)) { vm.rollback(draft) }
             }
         }
         if (route == "deployment_detail") {
@@ -99,8 +104,7 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
             }
             override fun onStop(owner: LifecycleOwner) {
                 vm.visible(false)
-                runnerInput?.findViewById<TextInputEditText>(R.id.deploy_bridge_pairing)?.text?.clear()
-                runnerDialog?.dismiss(); runnerDialog = null; runnerInput = null
+                runnerDialog?.dismiss(); runnerDialog = null
             }
             override fun onDestroy(owner: LifecycleOwner) { view.findViewById<RecyclerView>(R.id.deploy_list)?.adapter = null }
         })
@@ -192,17 +196,28 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
     private fun showRunner(vm: DeploymentViewModel) {
         val s = vm.state.value; val scope = s.scope ?: return; val job = s.job ?: return
         if (!s.editable || s.runAttempted || runnerDialog != null) return
+        val connections = (host.application as ReleasePassApplication).container.connections
+        if (!connections.state.value.paired) {
+            MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.connection_not_configured)
+                .setMessage(R.string.connection_setup_required).setNegativeButton(R.string.picker_cancel, null)
+                .setPositiveButton(R.string.title_connection) { _, _ -> host.navigate("connection") }
+                .showForView(fragment)
+            return
+        }
         val input = fragment.layoutInflater.inflate(R.layout.dialog_deployment_runner, null)
-        runnerInput = input
         input.findViewById<TextView>(R.id.deploy_run_confirmation).text = fragment.getString(R.string.deploy_live_run_confirm, job.id, job.deviceId, job.runnerId)
-        input.findViewById<TextInputEditText>(R.id.deploy_bridge_url).setText("http://127.0.0.1:8765")
         val dialog = MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.deploy_live_run).setView(input)
-            .setNegativeButton(R.string.picker_cancel, null).setPositiveButton(R.string.picker_apply) { _, _ ->
-                val pairing = input.findViewById<TextInputEditText>(R.id.deploy_bridge_pairing)
-                val value = pairing.text.toString(); pairing.text?.clear()
-                vm.run(scope, job, input.findViewById<TextInputEditText>(R.id.deploy_bridge_url).text.toString(), value)
-            }.create()
-        dialog.setOnDismissListener { input.findViewById<TextInputEditText>(R.id.deploy_bridge_pairing).text?.clear(); runnerDialog = null; runnerInput = null }
+            .setNegativeButton(R.string.picker_cancel, null).setPositiveButton(R.string.deploy_live_run, null).create()
+        dialog.setOnDismissListener { runnerDialog = null }
         runnerDialog = dialog; dialog.show()
+        val button = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+        val ack = input.findViewById<MaterialCheckBox>(R.id.deploy_run_ack)
+        button.isEnabled = false
+        ack.setOnCheckedChangeListener { _, checked -> button.isEnabled = checked }
+        var submitted = false
+        button.setOnClickListener {
+            if (!ack.isChecked || submitted) return@setOnClickListener
+            submitted = true; button.isEnabled = false; dialog.dismiss(); vm.run(scope, job)
+        }
     }
 }

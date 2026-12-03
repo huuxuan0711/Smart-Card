@@ -1,105 +1,82 @@
-# Card Bridge và luồng ký Android
+# Android và JC Oracle V3 — 03/12/2026
 
-## Thành phần còn cần chạy ngoài Android
+## Contract được đối chiếu
+
+- JC: `f2dafa8`, nguồn Bridge `releasepass/bridge.py`, applet/protocol V3.
+- Backend tích hợp trong submodule JC: `bb107945d7db857b585219150639488956046d62`, fork `TuTu99999/management-web-ReleasePass`, nhánh `codex/oracle-pcsc-role-monitor`.
+- Đây là bản tích hợp mới; checkout web riêng trước đó không tự nhận các API `/oracle`.
+- 101 endpoint backend cũ vẫn còn. Các giao tiếp ticket, proof, auth/PIN generation, rollover, quota receipt và ACK V3 đi qua 22 endpoint `/oracle`, phần lớn do Bridge gọi thay ứng dụng.
 
 ```text
-ReleasePass Android → HTTP Card Bridge trên máy tính → PC/SC + Oracle Simulator + applet
-       │                        │
-       └────── backend ─────────┘
+Android ── HTTP ── FastAPI :8001
+   │                   ▲
+   └── Card Bridge :8766┘
+             │
+        PC/SC → Oracle → applet V3
 ```
 
-Backend quản lý tài khoản, dự án, yêu cầu/challenge và kiểm tra chữ ký. Card Bridge là chương trình giữ đầu đọc, gửi APDU tới thẻ rồi nộp kết quả. Private key ở applet. `tools/card_sim` của dự án web/backend là CLI phát triển, không phải HTTP Bridge để Android gọi.
+## Cài đặt kết nối trên app
 
-Trong workspace hiện chưa có mã nguồn/OpenAPI hoặc một tiến trình Card Bridge đã xác nhận hoạt động. Phần Android đã có adapter cho các endpoint/flag được ghi trong tài liệu `APP_ARCHITECTURE.md` tại Downloads. Cần đối chiếu adapter này với phần mềm Bridge thực; không coi fixture là Bridge sản phẩm hay mô phỏng Oracle.
+Cấu hình máy chủ, dịch vụ Bridge, đầu đọc và mã ghép nối tập trung tại **Cài đặt kết nối**, mở được từ màn đăng nhập hoặc mục Thêm. Đăng nhập chỉ còn tài khoản/mật khẩu và trạng thái đã cấu hình; Thẻ/Ký/Cấp thẻ chỉ hiện trạng thái cùng lối vào cài đặt. Hộp thoại triển khai dùng cấu hình chung, không hỏi lại URL hay mã ghép nối.
 
-## Cấu hình trên app
+Địa chỉ và tên đầu đọc được lưu; mã ghép nối chỉ ở RAM, gắn với phiên đăng nhập và xóa khi đăng xuất/đổi tài khoản/process death. Đổi backend cần đăng xuất. Đổi địa chỉ dịch vụ hoặc nhập mã ghép nối mới làm mất phiên thẻ cũ để kết nối lại. Trên Cài đặt kết nối: lưu mã ghép nối → chọn đầu đọc → kết nối thẻ; nhập PIN tại màn nghiệp vụ sau khi quay lại.
 
-Chọn `liveDebug`, đăng nhập Approver có membership dự án, mở Thẻ hoặc màn Ký. Chọn thẻ đăng ký của chính mình, nhập URL Bridge, tên đầu đọc trên máy tính và mã pairing do Bridge cấp. Tên đầu đọc hiện nhập trực tiếp; chưa tích hợp danh sách `/readers` vì chưa có schema phản hồi thật.
+Menu không hiển thị công cụ kiểm tra APK thử nghiệm. Bản Release không còn địa chỉ giả `releasepass.invalid`: có thể cấp `-Preleasepass.backendUrl=<HTTPS URL>` và `-Preleasepass.bridgeUrl=<HTTPS loopback URL>` lúc build hoặc nhập trong Cài đặt kết nối; nếu chưa có backend, màn đăng nhập hiển thị chưa cấu hình. Quy tắc HTTPS/loopback và network security vẫn được giữ.
 
-Mặc định URL là `http://127.0.0.1:8765`. Với URL này, cần ADB reverse trên đúng emulator:
+## Kết nối Emulator
+
+`liveDebug` mặc định backend `http://10.0.2.2:8001`, Bridge `http://127.0.0.1:8766`. Backend có thể đổi trong Cài đặt kết nối; địa chỉ đã lưu trước đây được giữ nguyên, vì vậy kiểm tra lại nếu app vẫn trỏ cổng 8000.
+
+Bridge thực kiểm tra Host chỉ chấp nhận loopback. Sử dụng ADB reverse thay cho `10.0.2.2` khi gọi Bridge:
 
 ```sh
-adb -s <emulator-serial> reverse tcp:8765 tcp:8765
+adb -s <emulator-serial> reverse tcp:8766 tcp:8766
 ```
 
-Lệnh chạy bên ngoài app; app không chạy ADB. Có thể dùng `10.0.2.2:8765` trong Debug nếu Bridge cho phép Host đó. Không mở cổng Bridge công khai. Client chỉ cho endpoint loopback `127.0.0.1`, `localhost`, `10.0.2.2`; HTTP chỉ trong Debug. Bản Release cần thiết kế đường kết nối HTTPS phù hợp, không tự bật cleartext.
+Nếu backend cũng đi qua reverse thì thêm cổng 8001 và nhập backend `http://127.0.0.1:8001` trong Cài đặt kết nối. App không tự chạy ADB. Khi emulator ở máy khác máy Windows chạy Bridge, cần đường chuyển tiếp loopback được cấu hình bên ngoài app; chỉ nhập IP LAN không đáp ứng kiểm tra Host của Bridge.
 
-## Phần hợp đồng client đang dùng
+Ngoại trừ `/health`, mọi lệnh Bridge gửi Bearer của chính phiên Android cùng `X-Bridge-Token`. PIN, pairing và token không lưu vào recovery journal; PIN không gửi tới backend. Bridge/runner giữ quyền APDU, private key, runner credential, commit/report và ADB. Không có API gửi APDU tùy ý trên Android.
 
-| API | Body/flag được sử dụng |
+## Các thao tác đã nối
+
+| UI | Bridge / backend |
 | --- | --- |
-| `GET /health` | Chỉ kiểm tra HTTP thành công; không suy ra có thẻ |
-| `POST /connect` | `{reader}`; không suy ra PIN đã xác thực từ phản hồi connect |
-| `GET /session` | Boolean `backend_authenticated` |
-| `GET /capabilities` | Boolean `quota_supported`; 404 có nghĩa chưa chứng minh hỗ trợ quota |
-| `POST /verify-pin` | `{pin}`; Boolean `verified`, đọc `pin_change_required` khi có; kiểm tra lại `/session` |
-| `POST /disconnect` | Thả phiên Bridge; app luôn bỏ cấu hình phiên cục bộ sau thao tác |
-| `POST /decisions/sign` | `{challenge_id,pin}`; Boolean `backend_accepted` |
+| Thẻ → Chọn đầu đọc và kết nối | `GET /readers`, `POST /connect`, `GET /session`, `/capabilities` |
+| Xác thực PIN | `POST /verify-pin`; Bridge xử lý auth proof, PIN state và rollover khi cần |
+| Đọc dữ liệu trên thẻ | `/profile`, `/quota`, `/storage`, `/receipts?offset=0&limit=32`; hiển thị hồ sơ, số dư, counter và lô biên nhận |
+| Thao tác thẻ → Sửa hồ sơ | `POST /profile`; đọc lại nội dung, giữ nguyên employee_code |
+| Đồng bộ hồ sơ lên máy chủ | `POST /profile/sync`; đây là thao tác riêng, không tự đồng bộ sau khi sửa |
+| Ảnh trên thẻ | `GET/POST /profile/photo`; ảnh upload JPEG được giảm kích thước, tối đa 32000 byte |
+| Nhận hạn mức lên thẻ | Chọn grant thực từ `/oracle/cards/{id}/quota-grants`, nhập PIN mới cho `POST /quota/claim`; đọc lại trạng thái ACCEPTED |
+| Đối soát hạn mức | `POST /quota/reconcile`; Bridge nộp receipt gốc và đối chiếu checkpoint |
+| Lưu trữ và giải phóng biên nhận | `POST /receipts/archive`; Bridge nhận ACK ký từ backend rồi mới giải phóng, Android đọc lại storage |
+| Đổi PIN | `/change-pin`; kiểm tra lại registry version/pin_changed_at, kết nối lại sau thao tác |
+| Admin → Cấp thẻ mới | Dùng cùng layout Thẻ: `/enrollments/prepare`, `/enrollments/personalize`, kiểm tra registry sau khi hoàn tất |
+| Admin → Thao tác thẻ → Đồng bộ thu hồi | `POST /control/sync`; chỉ báo đã ghi thẻ khi `persisted_on_card=true` |
+| Ký quyết định | Backend tạo challenge v1/v2, đọc `/oracle/signing-challenges/{id}`, rồi Bridge `/decisions/sign` |
+| Nộp lại biên nhận đã ký | `/receipts` tìm đúng challenge/hash/card/owner, `POST /decisions/complete` bằng receipt_index; không ký lại |
+| Operator triển khai | `/deployments/{id}/run` giữ contract; native runner kiểm chứng và cài APK trên máy tính |
 
-Ngoại trừ health, gửi **Bearer token của chính phiên Android tạo challenge** và `X-Bridge-Token` pairing. Không chuyển token web sang app. Pairing và PIN không ghi xuống đĩa, không nằm trong state hiển thị hoặc log.
+Admin được kết nối/cấp/thu hồi thẻ nhưng không tự có role Approver. Luồng thẻ dùng scope dự án đang chọn; Admin cần chọn một dự án trước khi mở màn thao tác. Các màn CRUD, quota ledger, profile backend và bộ layout dùng chung vẫn giữ nguyên. Profile/ảnh backend và dữ liệu trên thẻ được phân biệt bằng nhãn thao tác.
 
-Các cấu trúc info/thẻ/receipt chưa được đoán. Thẻ hiển thị là registry backend của owner, tách với trạng thái xác thực Bridge; Bridge/backend vẫn phải đối chiếu thẻ vật lý trước khi ký. Cờ thiếu/sai cấu trúc không được dùng để báo đã xác thực hay ký thành công. Bridge cũ không chứng minh quota support không được ký RELEASE/ROLLBACK với backend mới; luồng hủy không dùng quota.
+## Descriptor và biên nhận
 
-## Quyết định và khôi phục
+Backend native thay `descriptor_hash` bằng SHA-256 của TLV V3, không phải canonical JSON. Android giữ cả descriptor JSON và bytes V3; trước xác nhận ký, kiểm tra thứ tự tag/độ dài, domain/schema, action, challenge, nonce, request/revision, project/APK/hash/certificate, environment/device, requester/approver/card/key version và context nhóm/comparison. Ràng buộc release/version/size, rollback/revocation và reason hash được đối chiếu với bản review.
 
-1. Đọc bản so sánh hiện hành và xác nhận theo đúng request/revision/version/baseline/hash.
-2. Kết nối Bridge, xác thực PIN và tải lại registry để nhận key version sau rollover nếu có.
-3. Tạo challenge bằng API backend phù hợp v1/v2; đối chiếu hash canonical và ràng buộc nội dung.
-4. Người dùng xác nhận descriptor và nhập PIN cho quyết định. Gửi đúng một lần tới Bridge. App không gửi APDU, ký thay thẻ hoặc tự giảm số dư.
-5. Đọc lại challenge/approval từ backend trước khi báo đã ghi nhận. Quorum/hiệu lực/quyền triển khai đọc riêng ở Verification.
+TTL challenge và thời hạn approval nằm trong descriptor V3 là hai mốc khác nhau, UI hiển thị cả hai. App không suy ra hiệu lực triển khai từ việc ký thành công; vẫn đọc Verification và trạng thái nhóm từ backend.
 
-Nếu mất phản hồi, giữ challenge gốc và khóa ký tiếp; nút Kiểm tra kết quả chỉ đọc backend. Journal trong RAM giữ payload qua xoay màn/điều hướng; giai đoạn 6 có thêm metadata journal mã hóa qua process death và đăng nhập lại. Nếu backend chưa nhận chữ ký, cần Bridge đọc/nộp receipt gốc; phần `/receipts` và `/decisions/complete` đang chờ schema Bridge thật, chưa được gọi từ Android. Sau process death/đăng nhập lại không tự tái sử dụng challenge phiên cũ.
+Công cụ nhập proof thủ công cũ vẫn còn; complete quyết định native chấp nhận `receipt_hex`, kiểm tra counter/signature/body/hash trùng challenge, không trộn với `quota_receipt` cũ. Backend xác minh ECDSA và chính sách thực tế.
 
-## Cần đối chiếu khi có Bridge
+## Lỗi và khôi phục
 
-- Schema `/readers`, `/session` info/owner/cardId, capabilities và các version thực tế.
-- Receipt gắn cardId/challengeId/descriptorHash/counter, index trong lô hiện tại, kết quả complete/reconcile/archive.
-- Schema lỗi và số retries PIN; hiện app không đoán số lần còn lại.
-- Quy trình PIN đổi/hết hạn, reset/removal, rollover, quota và thứ tự APDU nguyên tử.
-- Thử thật với backend PostgreSQL, Bridge, Oracle/appet, hai người duyệt, freeze, mất kết nối và restart. Không thay private key bằng khóa trong APK để vượt bước này.
+Bridge trả lỗi `detail.code`; backend trả `error.code`. Client đọc riêng hai envelope và giữ `retries` cho PIN sai. Mã chung 401/403/422 không tự chứng minh thao tác thẻ chưa xảy ra. `PIN_CHANGED_SYNC_REQUIRED` được hiển thị là PIN đã đổi nhưng đồng bộ chưa hoàn tất; dùng PIN mới khi kết nối lại.
 
-Các test `LiveApprovalFlowTest` dùng HTTP fixture cho những flag tối thiểu ở bảng trên; không chạy PC/SC, applet, AES/PIN trên thẻ hoặc ECDSA thực. Golden vector canonical JSON được đối chiếu với cách chuẩn hóa của backend Python; đó không phải kiểm thử phần cứng.
+Lệnh ký, nhận hạn mức, đổi PIN và personalize được journal mã hóa trước khi gửi, không retry tự động. Mất phản hồi giữ kết quả chưa rõ, chặn lệnh tương tự. Kết quả ký được đọc lại qua backend. Grant được giải quyết khi backend native trả ACCEPTED đúng owner/card/grant. Enrollment được giải quyết bằng đọc registry đúng card đã chuẩn bị. Các cập nhật hồ sơ/ảnh/ACK chỉ xóa journal sau khi đã kiểm tra kết quả tương ứng.
 
-## Hạn mức: phần Android đã có và ranh giới Bridge
+Đối soát hoặc archive native có thể xác nhận lượt ký đã tiêu bằng receipt gốc và checkpoint backend. Điều này không tạo approval. Ứng dụng bỏ lượt ký đang chờ tương ứng, yêu cầu đọc/xác nhận lại trước quyết định mới. Nộp lại receipt để complete vẫn chịu ràng buộc phiên tạo challenge của backend; đăng nhập mới không vượt ràng buộc này. Không khôi phục PIN, pairing hoặc enrollment ticket trong bộ nhớ sau process death.
 
-Android Live đã gọi API backend để đọc số dư, ledger riêng, khoản cấp và cho Admin tạo/hủy khoản cấp (giai đoạn 4). Các API này không cần giả lập thẻ hoặc PIN; tạo pending grant không cộng lượt.
+## Mức kiểm chứng
 
-Nhận khoản cấp lên thẻ vẫn cần Bridge thực: ticket claim từ backend, thao tác Oracle/appet nguyên tử, receipt gắn đúng grant/card/operation và nộp complete/đối soát. Hợp đồng Bridge/APDU chưa có trong workspace; schema backend đã được đối chiếu. Giai đoạn 7 Android đã gọi `/quota-grants/{id}/claim` và `/complete` theo schema backend thực, xuất ticket và nhập receipt gốc thủ công. Android không nhận hộ bằng quyền Admin hoặc tạo receipt/chữ ký. Phần đọc số dư luôn dùng dữ liệu backend trả về, không cộng tạm trên UI.
+Unit test dùng binary vectors từ codec JC và HTTP transport fixture để kiểm tra binding, uint64, quota shape, lỗi PIN, không retry, chặn grant trùng, đọc lại backend, phục hồi receipt và phân quyền Admin/Approver. Chữ ký fixture là dữ liệu hình dạng, không phải chữ ký ECDSA hợp lệ. Các test này không chứng minh PC/SC/Oracle/ADB thật hoạt động.
 
-## Client triển khai dành cho Operator
-
-`HttpDeploymentRunner` độc lập với phiên thẻ Approver. Operator không cần PIN hoặc đăng nhập role Approver để chạy. Sau backend prepare, app gửi `POST /deployments/{deployment_id}/run` với body rỗng, Bearer login và `X-Bridge-Token` pairing tới Bridge loopback. Runner token chỉ nằm trên laptop. App không gọi `/runner/jobs/*`, không commit/report hộ runner và không cài APK bằng ADB.
-
-Trước run, Android đọc lại job/quyền preparer, nhóm duyệt, verification, runner binding và freeze; backend/runner vẫn phải kiểm tra tại commit. Chỉ từ chối pairing/PIN rõ ràng mới bỏ chặn để sửa. Lỗi 401/403/422 chung có thể xảy ra sau thao tác thẻ/runner, nên journal bền không tự xóa chỉ từ HTTP status. Run không được retry tự động; journal trong bộ nhớ chặn gửi lại cùng job qua recreate/điều hướng trong phiên, kể cả lúc backend còn PREPARED. Kết quả đọc từ backend, không từ body phản hồi run. `UNKNOWN` cần runner đối soát cùng job; hiện không đoán API reconcile hoặc gọi lại run để bù.
-
-Hợp đồng endpoint run có trong tài liệu gốc, nhưng chưa có mã nguồn/schema Bridge HTTP thực trong workspace. Test Android dùng HTTP fixture cho body/header/một lần gửi và thay đổi trạng thái từ backend; chưa chứng minh tương thích với Bridge/runner thật hoặc cài APK lên emulator mục tiêu.
-
-## Giai đoạn 6: PIN và khôi phục bền
-
-Android có client `/change-pin` với body cũ `{old_pin,new_pin}`, một lần gửi, không retry PIN, không yêu cầu quota. Chỉ báo hệ thống ghi nhận sau khi đọc lại đúng CardId/owner và version/pin_changed_at tăng so với baseline. Phiên Bridge được bỏ để kết nối lại. Không suy ra kết quả từ body Bridge không có schema đã xác nhận.
-
-Journal AES-GCM/Android Keystore lưu tham chiếu trước network, không lưu PIN, token, pairing hoặc body. Sau process death phải đăng nhập lại đúng tài khoản/backend URL. Với quyết định cũ, GET challenge vẫn ràng buộc session gốc; app tra `/release-requests/{id}/approvals` và đối chiếu descriptor hash để nhận diện kết quả đã được backend ghi nhận. Nếu chưa có bằng chứng, giữ chờ và cần Bridge nộp receipt gốc, không tạo chữ ký mới để bù. Run được theo dõi theo job/request, PIN theo card/version/pin_changed_at. Các lệnh này không có nút bỏ qua khi chưa rõ kết quả.
-
-Biên nhận đọc từ backend là các bản đã archive; chưa phải đọc lô còn trên thẻ hoặc ACK giải phóng. Profile/ảnh Live cập nhật backend riêng, không báo đồng bộ vào applet. Giai đoạn 7 đã nối phần backend enrollment/claim/complete/archive/reconcile bằng bàn giao tệp bằng chứng thật. Tự động personalize, thao tác quota, profile/photo và đọc/ACK receipt trên thẻ vẫn cần hợp đồng Bridge thực. Giai đoạn 6 không chạy test UI hoặc PC/SC/Oracle/runner thực; chỉ build, lint và unit test.
-
-## Bàn giao bằng chứng backend — giai đoạn 7
-
-Vào **Công cụ phát hành**. Chọn đúng thẻ/grant/đối tượng, xuất ticket hoặc challenge qua SAF nếu cần, dùng Bridge/app­let thực tạo bằng chứng, chọn JSON đã ký rồi xác nhận nộp. Không có nút sinh proof hoặc nhập PIN/private key ở các công cụ này. Tệp được đọc tối đa 64 KiB; các counter/balance bắt buộc là chuỗi thập phân uint64 (0..18446744073709551615), phiên bản là số nguyên dương. Mọi trường ngoài schema đều bị từ chối; máy chủ xác minh ECC và binding, client chỉ kiểm hình dạng/binding công khai.
-
-| Công cụ / API backend | Đối tượng và JSON đầu vào |
-| --- | --- |
-| `POST /cards/enrollments` | Admin chọn user active và `key_validity_days`, `pin_validity_days` 1..365. Xuất nguyên `{id,user_id,card_id,nonce,expires_at}` do backend trả; TTL hiện tại 300 giây. |
-| `POST /cards/enrollments/{id}/complete` | Cùng Admin, nhập `{"public_key_hex":"04…","proof_signature_hex":"…"}`; public key uncompressed 130 ký tự hex, chữ ký nonce từ thẻ. Cần giữ mã enrollment gốc; backend không có GET để khôi phục nonce đã mất. |
-| `POST /quota-grants/{id}/claim` | Owner chọn grant; Android gửi `{card_id}`. Xuất envelope `{ticket,ticket_hash,ticket_signature_hex,ticket_public_key_hex}`; đối chiếu canonical hash và grant/card/owner/amount. Không phát sinh lần nhận mới khi backend trả ticket đã CLAIMING. |
-| `POST /quota-grants/{id}/complete` | Owner, `{"card_id":"…","key_version":1,"sign_counter":"…","signature_hex":"…","operation_id":"…","balance_before":"…","balance_after":"…"}`. Operation phải khớp grant đã tải lại; server kiểm chữ ký, hiệu lực ticket và tăng số dư đúng lượng. |
-| `POST /signing-challenges/{id}/complete` | Approver của release, cùng phiên đăng nhập tạo challenge. `{"sign_counter":"…","signature_hex":"…","quota_receipt":{…}}`; `quota_receipt` có thể null trong trường hợp backend cho phép. Receipt là BalanceReceipt ở hàng kế, operation_id=challenge và counter khớp chữ ký ngoài. |
-| `POST /signing-challenges/{id}/quota-reconcile` | Owner, có thể đăng nhập lại. BalanceReceipt: `{"key_version":1,"sign_counter":"…","signature_hex":"…","operation_id":"…","balance_before":"…","balance_after":"…"}`. Không truy cập challenge bằng session cũ để vượt ràng buộc đăng nhập; gửi receipt gốc, server quyết định. |
-| `POST /cards/{id}/pin-events` | Owner, `{"key_version":1,"sign_counter":"…","signature_hex":"…"}` cho sự kiện PIN đã được thẻ ký. Không chứa PIN và không đổi PIN vật lý từ công cụ này. |
-| `POST /cards/{id}/revocation-sync` | Admin, `{"expected_version":1,"key_version":1,"signature_hex":"…"}` cho sự kiện thu hồi chính xác trên thẻ REVOKED. Chỉ đánh dấu đồng bộ sau server chấp nhận. |
-| `POST /cards/{id}/receipt-archives` | Owner, `{"receipts":[{"key_version":1,"sign_counter":"…","signature_hex":"…","descriptor_hash":"…"}]}`; 1..32 receipt, descriptor hash 64 hex. Chỉ lưu backend; không ACK/free memory trên thẻ. |
-
-Dấu `…` trong bảng là mô tả trường, không phải dữ liệu thử hợp lệ. Chữ ký hex phải dài 8..80 byte theo schema backend. Không thêm PIN, token, password, khóa riêng hoặc file cấu hình runner vào tệp bằng chứng. Nộp proof cấp thẻ/quota/PIN/thu hồi thất bại không được biến thành trạng thái thành công phía client.
-
-Khi complete được chấp nhận, ứng dụng đọc lại dữ liệu liên quan. Journal bền và nhắc trong RAM của lượt ký được giải quyết từ transaction `APPROVAL_SPENT/RECONCILED` khớp owner/operation. UI thông báo rõ đối soát lượt đã tiêu chưa tạo phê duyệt; không gọi sign lần nữa. Muốn ký mới phải tải lại/xem lại yêu cầu và xác nhận mới. Hoàn tất quyết định vẫn phải dùng phiên đăng nhập tạo challenge; không nhập token phiên web hoặc tái dùng token đã hết hạn.
-
-Bước bàn giao tệp làm các API backend khả dụng từ Android trong khi chưa có Bridge tự động; chưa chứng minh thẻ có thể tạo mọi loại bằng chứng với applet hiện tại. Tạo proof/APDU/ACK và cài emulator thực phải được kiểm chứng cùng Bridge/runner thật.
+Theo yêu cầu, không chạy test UI. Trước nghiệm thu vẫn cần thử app Android với backend tích hợp, Bridge Windows/PCSC, thẻ Oracle và runner/emulator thật, gồm hai thẻ/quorum, hết hạn PIN/khóa, mất kết nối/restart, archive và rollback.

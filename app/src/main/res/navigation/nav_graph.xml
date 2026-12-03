@@ -251,11 +251,7 @@
             android:name="com.example.smartcard.ui.more.MoreFragment"
             android:label="@string/title_more"
             tools:layout="@layout/fragment_workspace" />
-        <fragment
-            android:id="@+id/connectionFragment"
-            android:name="com.example.smartcard.ui.more.ConnectionFragment"
-            android:label="@string/title_connection"
-            tools:layout="@layout/fragment_account_list" />
+
         <fragment
             android:id="@+id/uiStatesFragment"
             android:name="com.example.smartcard.ui.more.UiStatesFragment"
@@ -353,10 +349,7 @@
             android:id="@+id/action_open_more"
             app:destination="@id/moreFragment"
             app:launchSingleTop="true" />
-        <action
-            android:id="@+id/action_open_connection"
-            app:destination="@id/connectionFragment"
-            app:launchSingleTop="true" />
+
         <action
             android:id="@+id/action_open_ui_states"
             app:destination="@id/uiStatesFragment"
@@ -420,6 +413,14 @@
         <fragment android:id="@+id/backendToolsFragment" android:name="com.example.smartcard.ui.backend.BackendToolsFragment" android:label="@string/backend_tools_title" tools:layout="@layout/fragment_backend_tools" />
         <action android:id="@+id/action_open_backend_tools" app:destination="@id/backendToolsFragment" />
     </navigation>
+
+    <fragment android:id="@+id/flowGuideFragment" android:name="com.example.smartcard.ui.guide.FlowGuideFragment"
+        android:label="@string/flow_guide_title" tools:layout="@layout/fragment_flow_guide" />
+    <action android:id="@+id/action_open_flow_guide" app:destination="@id/flowGuideFragment" app:launchSingleTop="true" />
+
+    <fragment android:id="@+id/connectionFragment" android:name="com.example.smartcard.ui.more.ConnectionFragment"
+        android:label="@string/title_connection" tools:layout="@layout/fragment_connection" />
+    <action android:id="@+id/action_open_connection" app:destination="@id/connectionFragment" app:launchSingleTop="true" />
 
     <!-- Login is outside the five tab stacks. -->
     <fragment

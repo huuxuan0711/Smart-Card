@@ -19,6 +19,7 @@ class ReleaseRowAdapter(private val click: (String) -> Unit) : ListAdapter<Relea
             tag = row.id; isSelected = row.selected
             findViewById<TextView>(R.id.release_row_title).text = row.title
             findViewById<TextView>(R.id.release_row_body).text = row.body
+            findViewById<TextView>(R.id.release_row_body).isVisible = row.body.isNotBlank()
             findViewById<TextView>(R.id.release_row_selected).isVisible = row.selected
             setOnClickListener { click(row.id) }
         }

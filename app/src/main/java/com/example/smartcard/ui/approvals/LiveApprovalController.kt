@@ -13,17 +13,22 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.smartcard.*
 import com.example.smartcard.domain.model.*
 import com.example.smartcard.ui.common.LiveUiText
+import com.example.smartcard.ui.common.AppDialogs
+import com.example.smartcard.ui.common.ActionSheet
+import com.example.smartcard.ui.common.AppGuides
+import com.example.smartcard.ui.common.GuideTopic
+import com.example.smartcard.core.permissions.RoleUiPolicy
 import com.example.smartcard.ui.releases.*
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
 class LiveApprovalController(private val fragment: Fragment, private val route: String) {
-    companion object { val routes = setOf("comparison", "sign", "verification", "approval_group", "card", "card_auth") }
+    private val native = NativeCardBinding(fragment, route)
+    companion object { val routes = setOf("comparison", "sign", "verification", "approval_group", "card", "card_auth", "enrollment") }
     private val host get() = fragment.requireActivity() as MainActivity
     private val requestId get() = fragment.arguments?.getString("request_id")
     private val revokeId get() = fragment.arguments?.getString("approval_id")
@@ -36,14 +41,13 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
     fun bind(view: View) {
         val container = (host.application as ReleasePassApplication).container
         val vm = ViewModelProvider(fragment, container.approvalFactory(route, requestId, revokeId))[ApprovalViewModel::class.java]
+        native.bind(view, vm)
         var currentRows = emptyList<ReleaseRow>()
         val adapter = ReleaseRowAdapter { id ->
             val ui = vm.state.value
             val approval = ui.review?.approvals?.find { "approval:${it.id}" == id }
             if (approval != null && ui.account != null && SigningRules.canRevoke(ui.review, ui.account, approval)) {
-                MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.approval_revoke)
-                    .setMessage(approval.id).setNegativeButton(R.string.picker_cancel, null)
-                    .setPositiveButton(R.string.approval_revoke) { _, _ -> go("sign", approval.id) }.show()
+                AppDialogs.confirm(fragment, R.string.approval_revoke, approval.id, R.string.approval_revoke, destructive = true) { go("sign", approval.id) }
             } else currentRows.find { it.id == id }?.let { row ->
                 (fragment.requireContext().getSystemService(ClipboardManager::class.java)).setPrimaryClip(ClipData.newPlainText(row.title, row.title + "\n" + row.body))
             }
@@ -51,8 +55,14 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
         view.findViewById<RecyclerView>(R.id.approval_rows).adapter = adapter
         view.findViewById<View>(R.id.approval_backend_complete).setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.DECISION_COMPLETE,vm.state.value.challenge?.id) }
         view.findViewById<View>(R.id.approval_emergency).setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.EMERGENCY_REVOKE) }
-        view.findViewById<View>(R.id.approval_lab).setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.VERIFICATION_TEST,requestId) }
+        view.findViewById<View>(R.id.approval_connection).setOnClickListener { host.navigate("connection") }
         view.findViewById<View>(R.id.approval_reload).setOnClickListener { vm.reload() }
+        val topic = if (route in setOf("card", "card_auth")) GuideTopic.PIN else if (route == "enrollment") GuideTopic.CONNECTION else GuideTopic.APPROVAL
+        view.findViewById<View>(R.id.approval_help).setOnClickListener { AppGuides.show(fragment, topic) }
+        view.findViewById<View>(R.id.approval_error_help).setOnClickListener {
+            val ui = vm.state.value
+            AppGuides.show(fragment, if (ui.uncertain) GuideTopic.RECOVERY else GuideTopic.forError(ui.error?.code, topic))
+        }
         view.findViewById<MaterialCheckBox>(R.id.approval_ack).setOnCheckedChangeListener { _, checked -> vm.acknowledge(checked) }
         view.findViewById<MaterialCheckBox>(R.id.approval_consent).setOnCheckedChangeListener { _, checked -> vm.consent(checked) }
         view.findViewById<View>(R.id.approval_continue).setOnClickListener { go("sign") }
@@ -65,28 +75,40 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
             val ui = vm.state.value
             if (ui.busy || ui.challenge != null || ui.creationUnknown || ui.attempted) return@setOnClickListener
             val cards = ui.cards.filter { it.status == "ACTIVE" }
-            MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.approval_card_select)
-                .setItems(cards.map { "${it.id} · v${it.keyVersion}" }.toTypedArray()) { _, index -> vm.selectCard(cards[index].id) }.show()
+            if (cards.isEmpty()) { AppGuides.show(fragment, GuideTopic.CONNECTION); return@setOnClickListener }
+            ActionSheet.show(fragment, R.string.approval_card_select, cards.map {
+                ReleaseRow(it.id, it.id, fragment.getString(R.string.modal_card_choice, it.keyVersion, it.counter), it.id == ui.cardId)
+            }, valid = { vm.state.value.scope == ui.scope && !vm.state.value.busy }) { id -> vm.selectCard(id) }
         }
-        view.findViewById<TextInputEditText>(R.id.approval_url).apply { setText(vm.state.value.url); doAfterTextChanged { vm.url(it.toString()) } }
-        view.findViewById<TextInputEditText>(R.id.approval_reader).apply { setText(vm.state.value.reader); doAfterTextChanged { vm.reader(it.toString()) } }
         view.findViewById<TextInputEditText>(R.id.approval_revoke_reason).apply { setText(vm.state.value.revocationReason); doAfterTextChanged { vm.reason(it.toString()) } }
-        fun consume(id: Int): String = view.findViewById<TextInputEditText>(id).let { field -> field.text.toString().also { field.text?.clear() } }
-        view.findViewById<View>(R.id.approval_connect).setOnClickListener { vm.connect(consume(R.id.approval_pairing)) }
-        view.findViewById<View>(R.id.approval_auth_submit).setOnClickListener { vm.verifyPin(consume(R.id.approval_auth_pin)) }
-        view.findViewById<View>(R.id.approval_disconnect).setOnClickListener { vm.disconnect() }
+        view.findViewById<View>(R.id.approval_auth_submit).setOnClickListener {
+            val snapshot = vm.state.value
+            AppDialogs.pin(fragment, R.string.approval_bridge_authenticate, fragment.getString(R.string.modal_auth_body)) { pin ->
+                if (vm.state.value.scope == snapshot.scope && vm.state.value.bridge.cardId == snapshot.bridge.cardId) vm.verifyPin(pin)
+            }
+        }
         view.findViewById<View>(R.id.approval_prepare).setOnClickListener { vm.prepare() }
-        view.findViewById<View>(R.id.approval_sign).setOnClickListener { vm.sign(consume(R.id.approval_decision_pin)) }
+        view.findViewById<View>(R.id.approval_sign).setOnClickListener {
+            val snapshot = vm.state.value; val challenge = snapshot.challenge ?: return@setOnClickListener
+            val review = snapshot.review ?: return@setOnClickListener
+            if (snapshot.busy || snapshot.attempted || !snapshot.consent || snapshot.expired) return@setOnClickListener
+            val revocation = challenge.action == "REVOKE_APPROVAL"
+            val body = if (revocation) fragment.getString(R.string.modal_revoke_body, review.request.releaseId, challenge.cardId)
+                else fragment.getString(R.string.modal_sign_body, review.request.releaseId, review.comparison.proposed.versionName,
+                    challenge.cardId, time(challenge.approvalExpiresAt ?: challenge.expiresAt))
+            AppDialogs.pin(fragment, if (revocation) R.string.approval_revoke else R.string.modal_sign_title, body, R.string.approval_sign_now) { pin ->
+                if (vm.state.value.scope == snapshot.scope && vm.state.value.challenge == challenge) vm.sign(pin)
+            }
+        }
         view.findViewById<View>(R.id.approval_result).setOnClickListener { vm.checkRecorded() }
         fragment.viewLifecycleOwner.lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStop(owner: LifecycleOwner) {
-                for (id in listOf(R.id.approval_pairing, R.id.approval_auth_pin, R.id.approval_decision_pin)) view.findViewById<TextInputEditText>(id).text?.clear()
-            }
             override fun onDestroy(owner: LifecycleOwner) { view.findViewById<RecyclerView>(R.id.approval_rows).adapter = null }
         })
         fragment.viewLifecycleOwner.lifecycleScope.launch {
             fragment.viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.state.collect { ui ->
                 view.findViewById<View>(R.id.approval_loading).isVisible = ui.loading || ui.busy
+                view.findViewById<View>(R.id.approval_help).isEnabled = !ui.busy
+                view.findViewById<View>(R.id.approval_error_help).apply { isVisible = ui.error != null || ui.uncertain; isEnabled = !ui.busy }
                 view.findViewById<TextView>(R.id.approval_error).apply {
                     isVisible = ui.error != null || ui.uncertain || ui.recorded != null || ui.expired || ui.review?.frozen == true
                     setTextColor(androidx.core.content.ContextCompat.getColor(context, if (ui.recorded != null) R.color.rp_teal else if (ui.uncertain) R.color.rp_amber else R.color.rp_red))
@@ -104,8 +126,9 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
                     setText(when { ui.attempted -> R.string.approval_check_result; ui.creationUnknown -> R.string.live_retry_operation; else -> R.string.live_reload })
                 }
                 view.findViewById<View>(R.id.approval_content).isVisible = !ui.loading && ui.scope != null &&
-                    (ui.review != null || ui.verification != null || route in setOf("card", "card_auth"))
+                    (ui.review != null || ui.verification != null || route in setOf("card", "card_auth", "enrollment"))
                 val rows = render(view, ui)
+                native.render(view, ui)
                 currentRows = rows; adapter.submitList(rows)
             } }
         }
@@ -115,13 +138,12 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
         fun set(id: Int, value: String) { view.findViewById<TextView>(id).text = value }
         view.findViewById<View>(R.id.approval_backend_complete).apply { isVisible=route=="sign"&&ui.challenge!=null;isEnabled=!ui.busy&&!ui.loading }
         view.findViewById<View>(R.id.approval_emergency).apply { isVisible=route=="approval_group"&&ui.account?.isAdmin==true;isEnabled=!ui.busy }
-        view.findViewById<View>(R.id.approval_lab).apply { isVisible=route=="verification"&&BuildConfig.DEBUG;isEnabled=!ui.busy }
         val review = ui.review
         view.findViewById<View>(R.id.approval_deploy).apply {
             isVisible = requestId != null && ui.scope?.let { ui.account?.hasRole(it.projectId, ProjectRole.OPERATOR) } == true && route in setOf("verification", "approval_group")
             isEnabled = !ui.loading && !ui.busy
         }
-        val showCard = route in setOf("card", "card_auth", "sign")
+        val showCard = route in setOf("card", "card_auth", "sign", "enrollment")
         set(R.id.approval_summary, when (route) {
             "comparison" -> str(R.string.approval_compare)
             "verification" -> str(if (ui.verification?.canDeploy == true && ui.verification.checks.all { it.ok }) R.string.approval_deploy_allowed else R.string.approval_deploy_denied)
@@ -144,7 +166,7 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
             alpha = if (isEnabled) 1f else .45f
         }
         view.findViewById<View>(R.id.approval_sign_section).isVisible = showCard
-        view.findViewById<View>(R.id.approval_open_quota).isVisible = showCard
+        view.findViewById<View>(R.id.approval_open_quota).isVisible = showCard && ProjectRole.APPROVER in RoleUiPolicy.roles(ui.account, ui.scope?.projectId)
         view.findViewById<View>(R.id.approval_open_compare).isVisible = requestId != null && route != "comparison"
         view.findViewById<View>(R.id.approval_open_verify).isVisible = requestId != null && route != "verification"
         view.findViewById<View>(R.id.approval_open_request).isVisible = requestId != null
@@ -169,24 +191,30 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
                     result.evidence.mapIndexed { index, e -> ReleaseRow("evidence:$index", str(R.string.approval_evidence),
                         "${e.descriptorHash}\n${e.artifactHash}\n${e.fingerprint}\nv${e.keyVersion} · ${e.counter}\n${e.signature}\n${e.descriptor}") }
             }.orEmpty()
+            "card", "card_auth", "enrollment" -> ui.nativeCard?.takeIf { ui.bridge.authenticated && ProjectRole.APPROVER in RoleUiPolicy.roles(ui.account, ui.scope?.projectId) }?.let { card ->
+                listOf(ReleaseRow("native:profile", str(R.string.account_profile_title), "${card.profile.displayName}\n${card.profile.employeeCode}\n${card.profile.email}\n${card.profile.department}\n${card.profile.jobTitle}"),
+                    ReleaseRow("native:quota", str(R.string.native_read), fragment.getString(R.string.native_card_summary, card.cardId, card.balance, card.counter, card.receiptCount, card.receiptCapacity))) +
+                    card.receipts.map { ReleaseRow("native:receipt:${it.index}", "${it.kind} · ${it.counter}", "${it.challengeId.orEmpty()}\n${it.descriptorHash.orEmpty()}") }
+            }.orEmpty()
             else -> emptyList()
         }
     }
     private fun renderCard(view: View, ui: ApprovalState) {
+        val approver = ProjectRole.APPROVER in RoleUiPolicy.roles(ui.account, ui.scope?.projectId)
         val card = ui.cards.find { it.id == ui.cardId }
+        view.findViewById<View>(R.id.approval_card_select).isVisible = approver
+        view.findViewById<View>(R.id.approval_card_details).isVisible = approver
         view.findViewById<TextView>(R.id.approval_card_details).text = card?.let {
             "${it.id}\n${it.status} · ${it.keyStatus} · ${it.pinStatus}\n" + fragment.getString(R.string.approval_counter_fingerprint, it.keyVersion, it.counter, it.fingerprint)
         } ?: fragment.getString(R.string.approval_card_empty)
         view.findViewById<MaterialButton>(R.id.approval_card_select).isEnabled = !ui.busy && ui.challenge == null && !ui.creationUnknown && !ui.attempted
-        view.findViewById<View>(R.id.approval_bridge_config).isVisible = !ui.bridge.connected
-        view.findViewById<View>(R.id.approval_disconnect).isVisible = ui.bridge.connected
-        view.findViewById<View>(R.id.approval_auth_section).isVisible = ui.bridge.connected && !ui.bridge.authenticated
+        view.findViewById<View>(R.id.approval_auth_section).isVisible = approver && ui.bridge.connected && !ui.bridge.authenticated
         view.findViewById<TextView>(R.id.approval_bridge_status).setText(when {
             ui.bridge.authenticated -> R.string.approval_bridge_ready
             ui.bridge.connected -> R.string.approval_bridge_unverified
             else -> R.string.approval_bridge_disconnected
         })
-        for (id in listOf(R.id.approval_connect, R.id.approval_disconnect, R.id.approval_auth_submit, R.id.approval_url, R.id.approval_reader, R.id.approval_pairing, R.id.approval_auth_pin))
+        for (id in listOf(R.id.approval_connection, R.id.approval_auth_submit))
             view.findViewById<View>(id).isEnabled = !ui.busy
         val signing = route == "sign"
         for (id in listOf(R.id.approval_prepare, R.id.approval_cost)) view.findViewById<View>(id).isVisible = signing
@@ -201,14 +229,13 @@ class LiveApprovalController(private val fragment: Fragment, private val route: 
         }
         view.findViewById<TextView>(R.id.approval_descriptor).apply {
             isVisible = signing && challenge != null
-            text = challenge?.let { fragment.getString(R.string.approval_descriptor_metadata, it.id, it.descriptorHash, time(it.expiresAt)) + "\n\n" + it.descriptor }.orEmpty()
+            text = challenge?.let { fragment.getString(R.string.approval_descriptor_metadata, it.id, it.descriptorHash, time(it.expiresAt)) + "\n\n" + it.descriptor +
+                (it.nativeDescriptorHex?.let { hex -> "\n\n" + fragment.getString(R.string.native_descriptor, time(it.approvalExpiresAt!!), hex) } ?: "") }.orEmpty()
         }
         for (id in listOf(R.id.approval_consent, R.id.approval_sign)) view.findViewById<View>(id).isVisible = signing && challenge != null
-        (view.findViewById<TextInputEditText>(R.id.approval_decision_pin).parent.parent as View).isVisible = signing && challenge != null
         view.findViewById<MaterialCheckBox>(R.id.approval_consent).apply {
             isChecked = ui.consent; isEnabled = !ui.busy && !ui.attempted && !ui.expired
         }
-        view.findViewById<TextInputEditText>(R.id.approval_decision_pin).isEnabled = !ui.busy && !ui.attempted && !ui.expired && ui.bridge.authenticated
         view.findViewById<MaterialButton>(R.id.approval_sign).apply {
             isEnabled = !ui.busy && !ui.attempted && !ui.expired && ui.consent && ui.bridge.authenticated
             alpha = if (isEnabled) 1f else .45f
