@@ -66,14 +66,13 @@ class AppContainer(context: Context) {
     val deploymentOperations = DeploymentOperations(deployments, deploymentRunner)
     private val accountFeatureApi = AccountFeatureApi(backendClient)
     val personal: PersonalRepository = DefaultPersonalRepository(accountFeatureApi, AccountAccess(sessions))
-    val administration: AdministrationRepository = DefaultAdministrationRepository(accountFeatureApi, AccountAccess(sessions), projects)
     val backendTools: BackendToolsRepository = DefaultBackendToolsRepository(com.example.smartcard.data.remote.backend.BackendToolsApi(backendClient), AccountAccess(sessions), projects, releaseApi, HttpApprovalApi(backendClient), quota)
     private val backendTransfers = com.example.smartcard.data.local.BackendTransfers(context.applicationContext)
     fun backendToolsFactory(tool: BackendTool?, reference: String?) = factory {
         com.example.smartcard.ui.backend.BackendToolsViewModel(tool, reference, backendTools, auth, projects, backendTransfers, apkFiles) { settings.baseUrl }
     }
     private val profilePhotos = ProfilePhotos(context.applicationContext)
-    fun accountFactory(route: String, cardId: String?, receiptId: String? = null) = factory { AccountFeatureViewModel(route, cardId, personal, administration, auth, projects, profilePhotos, bridge, receiptId) }
+    fun accountFactory(route: String, cardId: String?, receiptId: String? = null) = factory { AccountFeatureViewModel(route, cardId, personal, auth, projects, profilePhotos, bridge, receiptId) }
     suspend fun checkRecovery(path: String): AppResult<Unit> {
         val lease = sessions.lease() ?: return AppResult.Failure(AppFailure("AUTH_INVALID",401))
         return AccountAccess(sessions).execute(AccountScope(lease.generation,lease.account.id)) { current ->
@@ -86,32 +85,37 @@ class AppContainer(context: Context) {
         scope.launch { combine(auth.state, projects.state) { _, _ -> Unit }.collect {
             val session = auth.state.value.session; val project = projects.state.value
             val selected = project.selected
-            val active = if (session != null && selected != null && project.generation == session.generation && session.account.canRead(selected.id)) ProjectScope(session.generation, selected.id) else null
+            val active = if (session != null && selected != null && project.generation == session.generation && MobileAccess.canRead(session.account, selected.id)) ProjectScope(session.generation, selected.id) else null
             approvalReviews.retain(active)
             pendingDecisions.retainGeneration(session?.generation)
             quotaOperations.retain(session?.let { AccountScope(it.generation, it.account.id) })
             deploymentOperations.retainGeneration(session?.generation)
-            deploymentRunner.retain(active?.takeIf { session!!.account.hasRole(it.projectId, ProjectRole.OPERATOR) })
-            bridge.retain(active?.takeIf { session!!.account.isAdmin || session.account.hasRole(it.projectId, ProjectRole.APPROVER) })
+            deploymentRunner.retain(active?.takeIf { session!!.account.hasRole(it.projectId, ProjectRole.APPROVER) })
+            bridge.retain(active?.takeIf { session!!.account.hasRole(it.projectId, ProjectRole.APPROVER) })
         } }
     }
     private val apkFiles = ApkFiles(context.applicationContext)
+    val passwordFactory get() = factory { com.example.smartcard.ui.auth.ChangePasswordViewModel(auth) }
     val loginFactory get() = factory { LoginViewModel(auth, settings.baseUrl, clock) }
-    val workspaceFactory get() = factory { WorkspaceViewModel(auth, projects) }
+    val workspaceFactory get() = factory { WorkspaceViewModel(auth, projects, DefaultWorkSummaryRepository(backendClient,access)) }
     val flowGuideFactory get() = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
             require(modelClass == com.example.smartcard.ui.guide.FlowGuideViewModel::class.java)
             return com.example.smartcard.ui.guide.FlowGuideViewModel(extras.createSavedStateHandle(), auth, projects) as T
         }
     }
-    fun releaseFactory(route: String, requestId: String?) = factory {
-        ReleaseFeatureViewModel(route, requestId, auth, projects, inventory, releases, apkFiles)
+    fun releaseFactory(route: String, requestId: String?, filter: String = "all", artifactId: String? = null) = factory {
+        ReleaseFeatureViewModel(route, requestId, auth, projects, inventory, releases, apkFiles, filter, artifactId, deployments = deployments)
     }
     fun approvalFactory(route: String, requestId: String?, revokeId: String?) = factory {
         ApprovalViewModel(route, requestId, revokeId, auth, projects, approvals, bridge, approvalReviews, pendingDecisions, clock, profilePhotos)
     }
-    fun quotaFactory(route: String, admin: Boolean, cardId: String?, grantId: String?) = factory {
-        QuotaViewModel(route, admin, cardId, grantId, auth, quota, quotaOperations, clock)
+    fun receiptFactory(archived: Boolean) = factory {
+        com.example.smartcard.ui.receipts.ReceiptViewModel(archived, auth, projects, personal, bridge)
+    }
+    fun quotaFactory(route: String, cardId: String?, grantId: String?) = factory {
+        QuotaViewModel(route, cardId, grantId, auth, quota, clock, projects, bridge,
+            pendingClaims = { recoveryJournal.state.value.filter { it.owner == recoveryNetwork.owner() && it.bridge && it.path == "/quota/claim" }.mapNotNull { it.reference }.toSet() })
     }
     fun deploymentFactory(route: String, requestId: String?, deploymentId: String?, deviceId: String?) = factory {
         DeploymentViewModel(route, requestId, deploymentId, deviceId, auth, projects, deployments, deploymentOperations, deploymentRunner, connections)

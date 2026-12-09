@@ -8,15 +8,6 @@
     <string name="flow_setup_service_body">Lưu máy chủ trong Cài đặt kết nối rồi đăng nhập. Khi thao tác thẻ hoặc triển khai, nhập dịch vụ và mã ghép nối được cấp cho phiên hiện tại.</string>
     <string name="flow_setup_account_body">Lưu máy chủ được cung cấp trong Cài đặt kết nối rồi đăng nhập tài khoản của bạn.</string>
     <string name="flow_setup_member_body">Chọn dự án được cấp quyền và kiểm tra vai trò hiện tại. Nếu thiếu quyền, liên hệ quản trị viên trước khi tiếp tục.</string>
-    <string name="flow_admin_title">Quản trị và cấp quyền</string>
-    <string name="flow_admin_summary">Chuẩn bị tài khoản, thẻ và chính sách để các thành viên thực hiện đúng phần việc.</string>
-    <string name="flow_admin_1_title">Phân quyền trong dự án</string>
-    <string name="flow_admin_1">Tạo tài khoản, thêm thành viên và gán đúng vai trò. Kiểm tra môi trường, thiết bị và dịch vụ triển khai của dự án.</string>
-    <string name="flow_admin_2_title">Cấp và quản lý thẻ</string>
-    <string name="flow_admin_2">Kết nối đầu đọc để cấp thẻ cho người duyệt. Khi thu hồi, kiểm tra đúng thẻ và đồng bộ lệnh thu hồi xuống thẻ.</string>
-    <string name="flow_admin_3_title">Quản lý hạn mức và chính sách</string>
-    <string name="flow_admin_3">Cấp hạn mức cho thẻ; chủ thẻ tự xác nhận nhận. Quản lý số người duyệt, chính sách APK và trạng thái đóng băng của dự án.</string>
-    <string name="flow_admin_result">Quyền quản trị không tự cấp quyền tạo yêu cầu, ký duyệt hoặc triển khai.</string>
     <string name="flow_card_title">Thẻ và hạn mức của bạn</string>
     <string name="flow_card_summary">Chuẩn bị thẻ trước khi ký duyệt và giữ các biên nhận để đối soát.</string>
     <string name="flow_card_1_title">Xác thực và kiểm tra PIN</string>
@@ -26,13 +17,4 @@
     <string name="flow_card_3_title">Lưu trữ biên nhận</string>
     <string name="flow_card_3">Đối soát khi số dư chưa khớp. Lưu trữ biên nhận lên máy chủ trước khi giải phóng bộ nhớ thẻ; không ký lại để bù khi mất phản hồi.</string>
     <string name="flow_card_result">Số dư trên thẻ và máy chủ cần khớp trước khi tiếp tục ký duyệt.</string>
-    <string name="flow_audit_title">Tra cứu và đối chiếu</string>
-    <string name="flow_audit_summary">Theo dõi tiến trình phát hành và bằng chứng trong phạm vi dự án được cấp.</string>
-    <string name="flow_audit_1_title">Đọc yêu cầu và APK</string>
-    <string name="flow_audit_1">Xem phiên bản, mã băm, người tạo và nhóm duyệt của yêu cầu. Dùng bản so sánh để đối chiếu thay đổi.</string>
-    <string name="flow_audit_2_title">Đối chiếu kiểm chứng</string>
-    <string name="flow_audit_2">Kiểm tra trạng thái chữ ký, hiệu lực phê duyệt và kết quả triển khai; phân biệt chờ xử lý với thành công.</string>
-    <string name="flow_audit_3_title">Tra cứu lịch sử</string>
-    <string name="flow_audit_3">Mở Lịch sử hoặc công cụ xuất báo cáo để theo dõi phát hành, rollback và các giao dịch liên quan đến dự án.</string>
-    <string name="flow_audit_result">Vai trò tra cứu không thực hiện ký duyệt hoặc chạy cài đặt.</string>
 </resources>

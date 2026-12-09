@@ -34,7 +34,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navigation: BottomNavigationView
     private lateinit var navController: NavController
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // The old graph contained Admin fragments that are no longer shipped. Keep business recovery in its durable journal,
+        // and restore only navigation state saved by this graph version.
+        super.onCreate(savedInstanceState?.takeIf { it.getInt("mobile_navigation_version") == 2 })
         val container = (application as ReleasePassApplication).container
         workspaceModel = ViewModelProvider(this, container.workspaceFactory)[WorkspaceViewModel::class.java]
         enableEdgeToEdge()
@@ -52,7 +54,7 @@ class MainActivity : AppCompatActivity() {
             )
             val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime())
             view.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, keyboard.bottom))
-            navigation.isVisible = workspaceModel.state.value.selected != null && navController.currentDestination?.id !in setOf(R.id.loginFragment, R.id.projectsFragment, R.id.connectionFragment, R.id.flowGuideFragment) && keyboard.bottom == 0
+            navigation.isVisible = workspaceModel.state.value.session?.account?.let(com.example.smartcard.domain.model.MobileAccess::canUse) == true && navController.currentDestination?.id !in setOf(R.id.loginFragment, R.id.mobileAccessFragment, R.id.connectionFragment, R.id.flowGuideFragment, R.id.requestFormFragment, R.id.uploadFragment, R.id.rollbackFragment) && keyboard.bottom == 0
             findViewById<View>(R.id.brand_header).isVisible = keyboard.bottom == 0 &&
                 resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE && navController.currentDestination?.id != R.id.flowGuideFragment
             findViewById<View>(R.id.screen_heading).isVisible = keyboard.bottom == 0
@@ -62,7 +64,7 @@ class MainActivity : AppCompatActivity() {
         navigation.setupWithNavController(navController)
         navigation.setOnItemSelectedListener { item ->
             val route = when (item.itemId) {
-                R.id.nav_home -> "home"; R.id.nav_more -> "more"; R.id.nav_requests -> "requests"; R.id.nav_card -> "card"; else -> "history"
+                R.id.nav_home -> "home"; R.id.nav_work -> "work"; R.id.nav_projects -> "projects"; R.id.nav_card -> "card_hub"; else -> "more"
             }
             if (liveDestinationAllowed(route)) NavigationUI.onNavDestinationSelected(item, navController) else false
         }
@@ -70,7 +72,7 @@ class MainActivity : AppCompatActivity() {
             val graph = navController.graph.findNode(item.itemId) as? NavGraph
             graph?.let { navController.popBackStack(it.findStartDestination().id, false) }
         }
-        findViewById<View>(R.id.project_selector).setOnClickListener { navigate("projects") }
+        findViewById<View>(R.id.project_selector).setOnClickListener { chooseProject() }
         findViewById<View>(R.id.back_button).setOnClickListener { onSupportNavigateUp() }
         navController.addOnDestinationChangedListener { _, destination, _ ->
             val route = AppNavigation.routeFor(destination.id) ?: return@addOnDestinationChangedListener
@@ -78,8 +80,8 @@ class MainActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.page_title).setText(screen.title)
             findViewById<View>(R.id.page_subtitle).isVisible = false
             findViewById<View>(R.id.back_button).isVisible = destination.id !in AppNavigation.topLevelDestinations &&
-                destination.id != R.id.loginFragment && (destination.id != R.id.projectsFragment || workspaceModel.state.value.selected != null)
-            findViewById<View>(R.id.project_selector).isVisible = workspaceModel.state.value.session != null && destination.id !in setOf(R.id.loginFragment, R.id.connectionFragment, R.id.flowGuideFragment)
+                destination.id !in setOf(R.id.loginFragment, R.id.mobileAccessFragment) && (destination.id != R.id.projectsFragment || workspaceModel.state.value.selected != null)
+            findViewById<View>(R.id.project_selector).isVisible = workspaceModel.state.value.session?.account?.let(com.example.smartcard.domain.model.MobileAccess::canUse) == true && destination.id !in setOf(R.id.loginFragment, R.id.mobileAccessFragment, R.id.connectionFragment, R.id.flowGuideFragment, R.id.requestFormFragment, R.id.uploadFragment, R.id.rollbackFragment)
             findViewById<View>(R.id.project_freeze).isVisible = false
             ViewCompat.requestApplyInsets(root)
             // Also guard restored entries and callers using NavController directly.
@@ -136,6 +138,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun chooseProject() {
+        val state = workspaceModel.state.value
+        val account = state.session?.account ?: return
+        if (state.projects.isEmpty()) { navigate("projects"); return }
+        com.example.smartcard.ui.common.ActionSheet.show(
+            supportFragmentManager.findFragmentById(R.id.fragment_container)?.childFragmentManager?.primaryNavigationFragment ?: return,
+            R.string.change_project,
+            state.projects.map { com.example.smartcard.ui.releases.ReleaseRow(it.id, it.name,
+                com.example.smartcard.ui.common.LiveUiText.roles(this, account, it.id), it.id == state.selected?.id) },
+            valid = { workspaceModel.state.value.session == state.session && workspaceModel.state.value.selected == state.selected }
+        ) { id ->
+            if (workspaceModel.select(id)) findViewById<View>(R.id.main).post { openHome() }
+        }
+    }
+
     internal fun openHome() {
         if (workspaceModel.state.value.selected == null) return
         AppNavigation.tabGraphs.forEach { navController.clearBackStack(it) }
@@ -149,14 +166,8 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    internal fun showQuotaGrant(cardId: String, grantId: String, admin: Boolean, replaceForm: Boolean) {
-        if (!liveDestinationAllowed("quota_claim")) return
-        val args = Bundle().apply { putString("card_id", cardId); putString("grant_id", grantId); putBoolean("quota_admin", admin) }
-        if (replaceForm) {
-            val entry = AppNavigation.destinations.getValue("quota_claim")
-            navController.navigate(entry.graph, null, navOptions { popUpTo(R.id.adminGrantFragment) { inclusive = true } })
-            navController.navigate(entry.action, args, navOptions { popUpTo(R.id.cardFragment) { inclusive = true } })
-        } else navigate("quota_claim", args)
+    internal fun showQuotaGrant(cardId: String, grantId: String) {
+        navigate("quota_claim", Bundle().apply { putString("card_id", cardId); putString("grant_id", grantId) })
     }
 
     internal fun showDeploymentJob(id: String, replaceForm: Boolean) {
@@ -164,18 +175,19 @@ class MainActivity : AppCompatActivity() {
         if (replaceForm) navController.popBackStack(R.id.prepareFragment, true)
         navigate("deployment_detail", Bundle().apply { putString("deployment_id", id) })
     }
-    internal fun showRollbackRequest(id: String, replaceForm: Boolean) {
+    internal fun showRollbackRequest(id: String, replaceForm: Boolean, baselineChanged: Boolean = false) {
         if (!liveDestinationAllowed("request_detail")) return
         if (replaceForm) navController.popBackStack(R.id.rollbackFragment, true)
-        navigate("request_detail", Bundle().apply { putString("request_id", id) })
+        navigate("request_detail", Bundle().apply { putString("request_id", id);putBoolean("baseline_changed",baselineChanged) })
     }
     override fun onSupportNavigateUp(): Boolean {
+        if (navController.currentDestination?.id in setOf(R.id.requestFormFragment, R.id.uploadFragment, R.id.rollbackFragment)) { onBackPressedDispatcher.onBackPressed(); return true }
         if ((navController.currentDestination?.id == R.id.loginFragment ||
             navController.currentDestination?.id == R.id.projectsFragment && workspaceModel.state.value.selected == null)) return false
         return navController.navigateUp() || super.onSupportNavigateUp()
     }
 
-    private fun isAccountFeature(route: String) = route in setOf("connection", "flow_guide", "backend_tools") || route in com.example.smartcard.ui.quota.LiveQuotaController.routes || route in com.example.smartcard.ui.account.LiveAccountController.accountRoutes
+    private fun isAccountFeature(route: String) = route in setOf("connection", "flow_guide", "backend_tools", "home", "work", "more", "card_hub", "access_required", "change_password") || route in com.example.smartcard.ui.quota.LiveQuotaController.routes || route in com.example.smartcard.ui.account.LiveAccountController.accountRoutes
     private fun liveDestinationAllowed(route: String): Boolean {
         val state = workspaceModel.state.value
         if (state.session == null) return route in setOf("login", "connection", "flow_guide")
@@ -204,30 +216,38 @@ class MainActivity : AppCompatActivity() {
             } else if (route != "login" || navController.previousBackStackEntry != null) {
                 clearWorkspaceStack(); navController.navigate(R.id.action_require_login)
             }
+        } else if (!com.example.smartcard.domain.model.MobileAccess.canUse(state.session.account)) {
+            displayedScope = null
+            if (route !in setOf("access_required", "flow_guide")) {
+                clearWorkspaceStack(); navController.navigate(R.id.action_require_mobile_access)
+            }
         } else if (state.selected == null) {
             val accountFeatureAllowed = route != null && isAccountFeature(route) &&
                 RoutePermissions.allows(route, state.session.account, null)
-            if (!accountFeatureAllowed && route != "projects") {
+            if ((!accountFeatureAllowed || route == "access_required") && route != "projects") {
                 clearWorkspaceStack()
                 // Enter the owning graph before resolving its project destination.
                 navController.navigate(R.id.action_require_project)
-                navController.navigate(R.id.action_open_projects, null, navOptions {
-                    popUpTo(R.id.homeFragment) { inclusive = true }
-                })
             }
         } else {
             if (displayedScope != state.scope) { clearWorkspaceStack(); displayedScope = state.scope }
-            if (route == null || route !in liveRoutes || !RoutePermissions.allows(route, state.session.account, state.selected.id)) navController.navigate(R.id.action_enter_workspace)
+            if (route == "access_required" || route == null || route !in liveRoutes || !RoutePermissions.allows(route, state.session.account, state.selected.id)) navController.navigate(R.id.action_enter_workspace)
         }
-        findViewById<TextView>(R.id.project_selector).text = state.selected?.name ?: getString(R.string.change_project)
-        navigation.menu.findItem(R.id.nav_requests).isEnabled = state.selected != null
-        navigation.menu.findItem(R.id.nav_history).isEnabled = state.selected != null
+        findViewById<TextView>(R.id.project_selector).text = state.selected?.let { project ->
+            state.session?.account?.let { "${project.name} · ${com.example.smartcard.ui.common.LiveUiText.roles(this, it, project.id)}" }
+        } ?: getString(R.string.change_project)
+        findViewById<TextView>(R.id.project_selector).apply { contentDescription = "$text. ${getString(R.string.change_project)}" }
         navigation.menu.findItem(R.id.nav_card).apply {
-            isVisible = state.session?.account?.let { account -> state.selected?.let { account.hasRole(it.id, com.example.smartcard.domain.model.ProjectRole.APPROVER) } } == true
+            isVisible = state.session?.account?.let { account -> state.selected?.let { account.hasRole(it.id, com.example.smartcard.domain.model.ProjectRole.APPROVER) } == true } == true
             isEnabled = isVisible
         }
         findViewById<View>(R.id.fragment_container).isVisible = true
         ViewCompat.requestApplyInsets(findViewById(R.id.main))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("mobile_navigation_version", 2)
     }
 
     override fun onStop() {
@@ -236,6 +256,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
-        val liveRoutes = setOf("home", "projects", "more", "connection", "flow_guide", "backend_tools") + com.example.smartcard.ui.releases.LiveReleaseController.routes + com.example.smartcard.ui.approvals.LiveApprovalController.routes + com.example.smartcard.ui.quota.LiveQuotaController.routes + com.example.smartcard.ui.deployments.LiveDeploymentController.routes + com.example.smartcard.ui.account.LiveAccountController.routes
+        val liveRoutes = setOf("home", "work", "project_overview", "card_hub", "projects", "more", "connection", "flow_guide", "backend_tools", "access_required", "change_password") + com.example.smartcard.ui.releases.LiveReleaseController.routes + com.example.smartcard.ui.approvals.LiveApprovalController.routes + com.example.smartcard.ui.quota.LiveQuotaController.routes + com.example.smartcard.ui.deployments.LiveDeploymentController.routes + com.example.smartcard.ui.account.LiveAccountController.routes
     }
 }

@@ -15,6 +15,7 @@ fun managedCard(j: JSONObject) = ManagedCard(j.getString("id"), j.getString("own
 class AccountFeatureApi(private val client: BackendClient) {
     suspend fun get(server: String, token: String, path: String) = client.call(server, path, token = token)
     suspend fun profile(server: String, token: String) = profileModel(JSONObject(get(server, token, "/me/profile")))
+    suspend fun ownCards(server: String, token: String) = OwnCardsApi(client).current(server, token)
     suspend fun cards(server: String, token: String) = list(get(server, token, "/cards"), ::managedCard)
     suspend fun receipts(server: String, token: String, card: String?, offset: Int): ReceiptPage {
         val path = if (card == null) "/me/receipt-archives" else "/cards/${apiId(card)}/receipt-archives"

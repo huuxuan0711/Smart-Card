@@ -12,10 +12,11 @@ import kotlinx.coroutines.withContext
 
 class StagedApk(val file: File, val name: String, val size: Long, val sha256: String)
 /** Copies a SAF stream once; unknown provider sizes are bounded while reading. Never loads an APK into RAM. */
-class ApkFiles(private val context: Context) {
+interface ApkSource { suspend fun stage(uri: Uri): StagedApk }
+class ApkFiles(private val context: Context) : ApkSource {
     companion object { const val MAX_BYTES = 100L * 1024 * 1024 }
     init { File(context.cacheDir, "apk-uploads").listFiles()?.forEach { it.delete() } }
-    suspend fun stage(uri: Uri): StagedApk = withContext(Dispatchers.IO) {
+    override suspend fun stage(uri: Uri): StagedApk = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "apk-uploads").apply { mkdirs() }
         val file = File.createTempFile("apk-", ".apk", dir)
         try {

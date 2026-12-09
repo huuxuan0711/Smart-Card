@@ -7,7 +7,7 @@
     <string name="navigate_back">Quay lại</string>
 
     <string name="page_title">Tổng quan</string>
-    <string name="nav_home">Tổng quan</string>
+    <string name="nav_home">Trang chủ</string>
     <string name="nav_requests">Yêu cầu</string>
     <string name="nav_card">Thẻ</string>
     <string name="nav_history">Lịch sử</string>
@@ -47,7 +47,7 @@
     <string name="pin_old_label">PIN hiện tại</string>
     <string name="pin_old_hint">Nhập PIN hiện tại</string>
     <string name="pin_new_label">PIN mới</string>
-    <string name="pin_new_hint">6–12 chữ số</string>
+    <string name="pin_new_hint">Đúng 6 chữ số</string>
     <string name="pin_confirm_label">Xác nhận PIN mới</string>
     <string name="pin_confirm_hint">Nhập lại PIN mới</string>
     <string name="pin_change">Đổi PIN</string>
@@ -91,13 +91,11 @@
     <string name="registry_active">Đang hoạt động</string>
     <string name="registry_revoked">Đã thu hồi</string>
 
-    <string name="grant_expiry_label">Hạn nhận</string>
-    <string name="grant_not_balance_body">Lượt ký được cộng khi chủ thẻ nhận khoản cấp.</string>
 
 
 
 
-    <string name="title_home">Tổng quan</string>
+    <string name="title_home">Trang chủ</string>
     <string name="title_login">Đăng nhập</string>
     <string name="title_projects">Dự án của bạn</string>
     <string name="title_requests">Yêu cầu</string>
@@ -125,14 +123,6 @@
     <string name="title_history">Lịch sử</string>
     <string name="title_archives">Lịch sử biên nhận</string>
     <string name="title_more">Không gian của bạn</string>
-    <string name="title_admin">Quản trị</string>
-    <string name="title_members">Thành viên dự án</string>
-    <string name="title_admin_cards">Quản lý thẻ</string>
-    <string name="title_enrollment">Cấp thẻ mới</string>
-    <string name="title_admin_grant">Cấp hạn mức</string>
-    <string name="title_policy">Chính sách phát hành</string>
-    <string name="title_release_control">Kiểm soát phát hành</string>
-    <string name="title_audit">Nhật ký hệ thống</string>
     <string name="title_connection">Cài đặt kết nối</string>
     <string name="title_card_auth">Xác thực thẻ</string>
     <string name="title_ui_states">Trạng thái hệ thống</string>
@@ -183,14 +173,12 @@
     <string name="flow_file_size_empty">Dung lượng chưa xác định</string>
     <string name="flow_file_not_uploaded">Chưa tải lên</string>
     <string name="flow_upload_submit">Tải APK lên</string>
-    <string name="title_card_detail">Chi tiết thẻ</string>
     <string name="flow_role_developer">Nhà phát triển</string>
     <string name="flow_role_approver">Người duyệt</string>
-    <string name="flow_role_operator">Người triển khai</string>
-    <string name="flow_role_auditor">Người tra cứu</string>
+    <string name="flow_role_operator">Triển khai (quyền cũ)</string>
+    <string name="flow_role_auditor">Tra cứu (quyền cũ)</string>
     <string name="flow_project_frozen">Dự án đang khóa phát hành</string>
     <string name="flow_project_frozen_body">Tạm dừng yêu cầu, phê duyệt và triển khai mới.</string>
-    <string name="title_quota_grants">Khoản cấp lượt ký</string>
 
     <!-- Live account and workspace -->
     <string name="live_server_label">Máy chủ</string>
@@ -210,7 +198,6 @@
     <string name="live_wait">Thử lại sau %1$d giây</string>
     <string name="live_logout">Đăng xuất</string>
     <string name="live_account">Tài khoản</string>
-    <string name="live_admin">Quản trị hệ thống</string>
     <string name="live_read_only">Chỉ xem</string>
     <string name="live_project_roles">Vai trò trong dự án</string>
     <string name="live_projects_loading">Đang tải dự án</string>
@@ -285,7 +272,7 @@
     <string name="approval_bridge_disconnect">Ngắt kết nối</string>
     <string name="approval_bridge_authenticate">Xác thực PIN</string>
     <string name="approval_bridge_ready">Thẻ đã xác thực</string>
-    <string name="approval_bridge_unverified">Thẻ đã kết nối, chờ xác thực</string>
+    <string name="approval_bridge_unverified">Đã kết nối · Chưa xác thực PIN</string>
     <string name="approval_bridge_disconnected">Chưa kết nối thẻ</string>
     <string name="approval_pin">PIN của thẻ</string>
     <string name="approval_pin_format">PIN gồm 6–12 chữ số.</string>
@@ -299,7 +286,6 @@
     <string name="approval_stale">Nội dung hoặc chính sách đã thay đổi. Tải lại bản so sánh và xác nhận trước khi ký.</string>
     <string name="approval_expired">Nội dung ký đã hết hạn. Chỉ tạo lại khi chưa gửi yêu cầu ký lên thẻ.</string>
     <string name="approval_pending">Chưa xác nhận được kết quả ký. Kiểm tra lại kết quả của cùng yêu cầu; không ký lại.</string>
-    <string name="approval_recorded">Backend đã ghi nhận quyết định. Hãy cập nhật yêu cầu để xem tiến độ và hiệu lực.</string>
     <string name="approval_prepare">Lấy nội dung ký</string>
     <string name="approval_check_result">Kiểm tra kết quả</string>
     <string name="approval_sign_now">Ký quyết định</string>
@@ -323,14 +309,12 @@
     <string name="approval_deploy_allowed">Đủ điều kiện triển khai tại thời điểm kiểm tra</string>
     <string name="approval_deploy_denied">Chưa đủ điều kiện triển khai</string>
     <string name="approval_checked_at">Kiểm tra lúc %1$s</string>
-    <string name="approval_evidence">Bằng chứng chữ ký</string>
     <string name="approval_view_request">Xem yêu cầu</string>
     <string name="approval_group_empty">Chưa có nhóm phê duyệt</string>
     <string name="approval_operation_busy">Card Bridge đang xử lý thao tác khác. Vui lòng kiểm tra phiên hiện tại.</string>
     <string name="approval_quota_insufficient">Thẻ đã hết lượt ký. Cần nhận thêm hạn mức trước khi duyệt.</string>
     <string name="approval_quota_reconciliation">Có giao dịch hạn mức cần đối soát trước khi ký tiếp.</string>
     <string name="quota_live_owner">Hạn mức của tôi</string>
-    <string name="quota_live_admin">Quản lý khoản cấp</string>
     <string name="quota_live_detail">Chi tiết khoản cấp</string>
     <string name="quota_live_history">Lịch sử giao dịch</string>
     <string name="quota_live_choose_card">Chọn thẻ</string>
@@ -342,11 +326,8 @@
     <string name="quota_live_pending_sync">Đang chờ đối soát</string>
     <string name="quota_live_unknown_sync">Chưa xác định trạng thái đồng bộ</string>
     <string name="quota_live_pending_count">Giao dịch chờ xử lý: %1$d</string>
-    <string name="quota_live_create">Tạo khoản cấp</string>
-    <string name="quota_live_cancel">Hủy khoản cấp</string>
     <string name="quota_live_ledger">Lịch sử giao dịch</string>
     <string name="quota_live_my_quota">Hạn mức của tôi</string>
-    <string name="quota_live_admin_link">Quản lý cấp lượt</string>
     <string name="quota_live_more">Tải thêm</string>
     <string name="quota_live_empty_grants">Chưa có khoản cấp phù hợp</string>
     <string name="quota_live_empty_ledger">Chưa có giao dịch phù hợp</string>
@@ -373,14 +354,7 @@
     <string name="quota_live_clear_dates">Bỏ lọc ngày</string>
     <string name="quota_live_from_value">Từ %1$s</string>
     <string name="quota_live_to_value">Đến %1$s</string>
-    <string name="quota_live_amount">Số lượt cấp</string>
-    <string name="quota_live_reason">Lý do cấp</string>
-    <string name="quota_live_expiry">Hạn nhận: %1$s</string>
-    <string name="quota_live_confirm_create">Tạo khoản cấp %1$s lượt cho thẻ %2$s?\nHạn nhận: %3$s\nLý do: %4$s\n\nSố dư chỉ tăng khi chủ thẻ nhận thành công.</string>
-    <string name="quota_live_confirm_resume">Kiểm tra lại thao tác đang chờ xác nhận cho thẻ %1$s? Thao tác sẽ dùng đúng thông tin đã gửi.</string>
-    <string name="quota_live_confirm_cancel">Hủy khoản cấp %1$s cho thẻ %2$s?\nLý do: %3$s</string>
     <string name="quota_live_unknown">Có thao tác chưa xác nhận kết quả. Kiểm tra lại thao tác cũ trước khi cấp hoặc hủy tiếp.</string>
-    <string name="quota_live_resume">Kiểm tra thao tác đang chờ</string>
     <string name="quota_live_reload_needed">Dữ liệu đã thay đổi. Tải lại để xem trạng thái mới nhất.</string>
     <string name="quota_live_owner_name">Chủ thẻ: %1$s</string>
     <string name="quota_live_card_value">Thẻ: %1$s · %2$s</string>
@@ -394,7 +368,6 @@
     <string name="quota_live_transaction_body">%1$s · %2$s\nThẻ: %3$s\nSố dư: %4$s → %5$s</string>
     <string name="quota_live_transaction_details">Mã: %1$s\nOwner: %2$s\nDự án: %3$s\nYêu cầu: %4$s\nThao tác: %5$s\nKhóa: %6$d · Counter: %7$s\nDescriptor SHA-256: %8$s\nChữ ký: %9$s</string>
     <string name="quota_live_copy">Sao chép bằng chứng</string>
-    <string name="quota_live_reset_admin">Khôi phục dữ liệu đang chờ đối soát. Chưa thể tạo thêm khoản cấp.</string>
     <string name="quota_live_change">%1$s lượt</string>
     <string name="quota_live_scope_private">Hạn mức theo thẻ, dùng chung giữa các dự án của chủ thẻ.</string>
     <string name="deploy_live_prepare">Chuẩn bị triển khai</string>
@@ -460,52 +433,9 @@
     <string name="account_photo_invalid">Không thể đọc hoặc chuẩn hóa ảnh đã chọn.</string>
     <string name="account_profile_confirm">Lưu hồ sơ trên hệ thống? Dữ liệu trên thẻ chỉ thay đổi qua thao tác ghi thẻ riêng.</string>
     <string name="account_photo_confirm">Lưu ảnh hồ sơ trên hệ thống? Ảnh trên thẻ chưa thay đổi.</string>
-    <string name="account_admin_title">Quản trị</string>
     <string name="account_admin_project_required">Chọn dự án để quản lý thành viên, chính sách, môi trường và thiết bị.</string>
-    <string name="account_create_user">Tạo tài khoản</string>
-    <string name="account_create_project">Tạo dự án</string>
-    <string name="account_create_environment">Thêm môi trường</string>
-    <string name="account_create_device">Thêm thiết bị</string>
-    <string name="account_bind_runner">Gắn runner với thiết bị</string>
-    <string name="account_username">Tên đăng nhập</string>
-    <string name="account_password">Mật khẩu ban đầu</string>
-    <string name="account_project_name">Tên dự án</string>
-    <string name="account_environment_name">Tên môi trường</string>
-    <string name="account_device_name">Tên thiết bị</string>
-    <string name="account_device_serial">Mã emulator (emulator-…)</string>
-    <string name="account_environment">Môi trường</string>
-    <string name="account_device">Thiết bị</string>
-    <string name="account_runner">Runner đang hoạt động</string>
-    <string name="account_user">Tài khoản</string>
-    <string name="account_role">Vai trò dự án</string>
-    <string name="account_add_role">Thêm vai trò</string>
-    <string name="account_remove_role">Gỡ vai trò</string>
-    <string name="account_disable_user">Vô hiệu hóa tài khoản</string>
-    <string name="account_enable_user">Kích hoạt tài khoản</string>
-    <string name="account_active">Đang hoạt động</string>
-    <string name="account_inactive">Đã vô hiệu hóa</string>
-    <string name="account_revoke_card">Thu hồi thẻ</string>
-    <string name="account_key_policy">Thời hạn khóa thẻ</string>
-    <string name="account_pin_policy">Thời hạn PIN</string>
-    <string name="account_days">Số ngày (1–365)</string>
-    <string name="account_reason">Lý do</string>
-    <string name="account_apk_policy">Chính sách APK</string>
-    <string name="account_approval_policy">Số người duyệt theo môi trường</string>
-    <string name="account_package">Package name</string>
-    <string name="account_certificate">SHA-256 chứng thư ký APK</string>
-    <string name="account_required_count">%1$s · Số người duyệt (1–2)</string>
-    <string name="account_freeze">Khóa phát hành</string>
-    <string name="account_unfreeze">Mở phát hành</string>
-    <string name="account_control_metadata">%1$s\nPhiên bản: %2$d\nLý do: %3$s\nNgười thay đổi: %4$s\nThời điểm: %5$s</string>
-    <string name="account_frozen">Đang khóa phát hành</string>
-    <string name="account_unfrozen">Đang mở phát hành</string>
-    <string name="account_policy_impact">Thay đổi chính sách hoặc khóa phát hành có thể làm mất hiệu lực các vòng duyệt và hủy lượt triển khai chưa chạy.</string>
-    <string name="account_card_metadata">Thẻ: %1$s\nChủ thẻ: %2$s\nTrạng thái: %3$s\nKhóa: v%4$d · %5$s\nPIN: %6$s\nKhóa hết hạn: %7$s\nPIN hết hạn: %8$s\nCounter: %9$s\nFingerprint: %10$s\nThu hồi: %11$s\nĐồng bộ thu hồi: %12$s</string>
     <string name="account_receipt_metadata">Biên nhận: %1$s\nThẻ: %2$s\nKhóa: v%3$d\nCounter: %4$s\nDescriptor hash: %5$s\nChữ ký: %6$s\nLưu trữ: %7$s</string>
     <string name="account_receipts_backend">Biên nhận đã lưu trên hệ thống. Chưa thể lưu lô biên nhận và giải phóng bộ nhớ thẻ từ ứng dụng.</string>
-    <string name="account_enrollment_pending">Cấp thẻ qua đầu đọc trong mục Thao tác thẻ.</string>
-    <string name="account_confirm_action">Xác nhận %1$s?\n%2$s</string>
-    <string name="account_check_fields">Kiểm tra các trường bắt buộc và lựa chọn.</string>
     <string name="account_connection_title">Kết nối và phiên</string>
     <string name="account_connection_details">Máy chủ: %1$s\nTài khoản: %2$s\nPhiên hết hạn: %3$s</string>
     <string name="account_recovery_pending">Thao tác chưa rõ kết quả đã được giữ lại. Kiểm tra trên hệ thống trước khi thực hiện lại.</string>
@@ -589,16 +519,13 @@
     <string name="native_read">Đọc dữ liệu trên thẻ</string>
     <string name="native_complete">Nộp lại biên nhận đã ký</string>
     <string name="native_complete_confirm">Nộp biên nhận gốc của quyết định này lên máy chủ?</string>
-    <string name="native_profile_edit">Sửa hồ sơ trên thẻ</string>
+    <string name="native_profile_edit">Sửa email trên thẻ</string>
     <string name="native_profile_sync">Đồng bộ hồ sơ từ thẻ lên máy chủ</string>
     <string name="native_photo_read">Đọc ảnh trên thẻ</string>
     <string name="native_photo_write">Lưu ảnh lên thẻ</string>
     <string name="native_claim">Nhận hạn mức lên thẻ</string>
     <string name="native_reconcile">Đối soát hạn mức</string>
     <string name="native_archive">Lưu trữ và giải phóng biên nhận</string>
-    <string name="native_archive_confirm">Lưu biên nhận lên máy chủ và giải phóng bộ nhớ thẻ sau khi máy chủ xác nhận?</string>
-    <string name="native_enroll">Cấp thẻ qua đầu đọc</string>
-    <string name="native_personalize">Hoàn tất cấp thẻ</string>
     <string name="native_revoke_sync">Đồng bộ thu hồi xuống thẻ</string>
     <string name="native_confirm">Xác nhận thao tác</string>
     <string name="native_profile_saved">Đã lưu hồ sơ trên thẻ.</string>
@@ -609,23 +536,13 @@
     <string name="native_photo_loaded">Đã đọc ảnh trên thẻ.</string>
     <string name="native_photo_empty">Thẻ chưa có ảnh.</string>
     <string name="native_photo_saved">Đã lưu ảnh trên thẻ.</string>
-    <string name="native_enrollment_prepared">Đã chuẩn bị yêu cầu cấp thẻ.</string>
-    <string name="native_enrolled">Đã cấp thẻ và đăng ký với máy chủ. Vui lòng kết nối lại.</string>
     <string name="native_revoked">Đã ghi trạng thái thu hồi xuống thẻ.</string>
-    <string name="native_card_summary">Thẻ: %1$s
-Số dư: %2$s
-Lượt ký: %3$s
-Biên nhận: %4$d/%5$d</string>
-    <string name="native_descriptor">Bằng chứng thẻ V3
-Hiệu lực phê duyệt đến: %1$s
-%2$s</string>
     <string name="native_pin_retries">PIN không đúng. Còn %1$d lần thử.</string>
     <string name="native_profile_invalid">Hồ sơ vượt giới hạn dữ liệu trên thẻ hoặc chứa ký tự không hợp lệ.</string>
     <string name="native_receipt_missing">Không tìm thấy biên nhận của quyết định này trên thẻ.</string>
     <string name="native_card_mismatch">Thẻ đang kết nối không khớp với chủ thẻ hoặc quyết định đã chọn.</string>
     <string name="native_pin_sync_pending">PIN đã đổi trên thẻ nhưng chưa đồng bộ xong. Kết nối lại bằng PIN mới.</string>
     <string name="native_not_revoked">Thẻ đang hoạt động, chưa có lệnh thu hồi cần đồng bộ.</string>
-    <string name="native_no_grants">Không có khoản cấp đang chờ nhận trên thẻ này.</string>
     <string name="native_pin_reused">PIN mới đã được sử dụng trước đây. Hãy chọn PIN khác.</string>
     <string name="native_claim_status">Hạn mức được cập nhật sau khi thẻ và máy chủ xác nhận nhận thành công.</string>
     <string name="connection_server">Máy chủ</string>

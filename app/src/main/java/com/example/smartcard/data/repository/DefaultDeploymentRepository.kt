@@ -16,7 +16,7 @@ class DefaultDeploymentRepository(private val api: DeploymentApi, private val re
     override suspend fun snapshot(scope: ProjectScope) = access.execute(scope) { lease -> snapshot(scope, lease) }
     private suspend fun snapshot(scope: ProjectScope, lease: SessionStore.Lease): DeploymentSnapshot {
         val history = api.history(lease.serverUrl, lease.token, scope.projectId)
-        val catalog = releases.catalog(lease.serverUrl, lease.token, scope.projectId)
+        val catalog = releases.catalog(lease.serverUrl, lease.token, scope.projectId).copy(artifacts=releases.allArtifacts(lease.serverUrl,lease.token,scope.projectId))
         require(history.requests.all { it.projectId == scope.projectId })
         val requests = history.requests.associateBy { it.id }
         require(history.approvals.all { it.requestId in requests })
@@ -32,29 +32,33 @@ class DefaultDeploymentRepository(private val api: DeploymentApi, private val re
         return DeploymentSnapshot(history.copy(deployments = (history.deployments.map { fresh[it.id] ?: it } + fresh.values).distinctBy { it.id }), catalog, devices)
     }
     override suspend fun detail(scope: ProjectScope, id: String) = access.execute(scope) { read(scope, it, id) }
-    override suspend fun context(scope: ProjectScope, requestId: String) = access.execute(scope, ProjectRole.OPERATOR) { lease ->
+    override suspend fun context(scope: ProjectScope, requestId: String) = access.execute(scope) { lease ->
         val snapshot = snapshot(scope, lease)
         val review = approvals.review(scope, requestId).unwrap()
         val verification = approvals.verify(scope, requestId).unwrap()
         require(snapshot.history.requests.any { it.id == requestId && it.deviceId == review.request.deviceId })
         PrepareContext(snapshot, review, verification)
     }
-    override suspend fun prepare(scope: ProjectScope, draft: PrepareDraft, key: String, replay: Boolean) = access.execute(scope, ProjectRole.OPERATOR) { lease ->
+    override suspend fun prepare(scope: ProjectScope, draft: PrepareDraft, key: String, replay: Boolean) = access.execute(scope, ProjectRole.APPROVER) { lease ->
         val row = releases.detail(lease.serverUrl, lease.token, draft.requestId)
         require(row.id == draft.requestId && row.projectId == scope.projectId)
+        if (row.requesterId == lease.account.id) throw ApiFailure(AppFailure("SELF_DEPLOY_FORBIDDEN",403))
         if (!replay && context(scope, draft.requestId).unwrap().draft() != draft) throw ApiFailure(AppFailure("DEPLOYMENT_NOT_READY", 409))
         api.prepare(lease.serverUrl, lease.token, draft, key).also {
             require(it.requestId == row.id && it.deviceId == row.deviceId && it.runnerId == draft.runnerId && it.preparedBy == lease.account.id &&
                 it.groupId == draft.groupId && it.approvalId == draft.approvalId)
         }
     }
-    override suspend fun rollback(scope: ProjectScope, draft: RollbackDraft, key: String, replay: Boolean) = access.execute(scope, ProjectRole.DEVELOPER) { lease ->
+    override suspend fun rollback(scope: ProjectScope, draft: RollbackDraft, key: String, replay: Boolean) = rollback(scope,draft,key,replay,null)
+    override suspend fun rollbackReviewed(scope: ProjectScope, draft: RollbackDraft, baselineId: String, key: String, replay: Boolean) = rollback(scope,draft,key,replay,baselineId)
+    private suspend fun rollback(scope: ProjectScope, draft: RollbackDraft, key: String, replay: Boolean, baselineId: String?) = access.execute(scope, ProjectRole.DEVELOPER) { lease ->
         if (draft.reason.isBlank() || draft.reason.length > 4096) throw ApiFailure(AppFailure("FORM_REASON"))
         val target = read(scope, lease, draft.targetId)
         val source = releases.detail(lease.serverUrl, lease.token, target.requestId)
         if (!replay) {
             val snapshot = snapshot(scope, lease)
             if (snapshot.rollbackTargets(target.deviceId).none { it.id == target.id }) throw ApiFailure(AppFailure("ROLLBACK_TARGET_INVALID", 409))
+            if (baselineId != null && snapshot.devices[target.deviceId]?.currentId != baselineId) throw ApiFailure(AppFailure("REQUEST_REVIEW_CHANGED",409))
             val count = snapshot.catalog.requiredApprovals[source.environmentId]
             require(draft.approverIds.size == count && draft.approverIds.distinct().size == count && draft.approverIds.all { id ->
                 id != lease.account.id && snapshot.catalog.members.any { it.id == id && ProjectRole.APPROVER in it.roles }

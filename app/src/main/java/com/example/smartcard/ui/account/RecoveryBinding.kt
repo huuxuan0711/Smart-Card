@@ -10,8 +10,10 @@ import androidx.lifecycle.*
 import androidx.recyclerview.widget.RecyclerView
 import com.example.smartcard.*
 import com.example.smartcard.core.recovery.RecoveryRecord
+import com.example.smartcard.core.recovery.MobileRecoveryPolicy
 import com.example.smartcard.data.remote.backend.apiId
 import com.example.smartcard.domain.model.AppResult
+import com.example.smartcard.core.permissions.RoleUiPolicy
 import com.example.smartcard.domain.model.AppFailure
 import com.example.smartcard.ui.common.LiveUiText
 import com.example.smartcard.ui.releases.*
@@ -45,6 +47,10 @@ object RecoveryBinding {
         }
         fun related(record:RecoveryRecord) {
             val path=record.path.substringBefore('?');val parts=path.split('/')
+            if (MobileRecoveryPolicy.requiresWeb(path)) {
+                MaterialAlertDialogBuilder(fragment.requireContext()).setMessage(R.string.mobile_admin_recovery).setPositiveButton(R.string.action_understood, null).showForView(fragment)
+                return
+            }
             val tool=when {
                 path.startsWith("/runners")->com.example.smartcard.domain.model.BackendTool.RUNNERS
                 path.startsWith("/cards/enrollments")->com.example.smartcard.domain.model.BackendTool.ENROLLMENT
@@ -60,6 +66,8 @@ object RecoveryBinding {
                 else->null
             }
             if(tool!=null){
+                val actor = container.auth.state.value.session?.account ?: return
+                if (!RoleUiPolicy.toolVisible(tool, actor, container.projects.state.value.selected?.id)) return
                 if(tool.project&&record.projectId!=container.projects.state.value.selected?.id){host.navigate("projects");return}
                 com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,tool,parts.getOrNull(2));return
             }
@@ -69,23 +77,18 @@ object RecoveryBinding {
                 path.endsWith("/run")->"deployment_detail"
                 path=="/change-pin"->"change_pin"
                 path.startsWith("/me/profile")->if(path.endsWith("/photo"))"photo" else "profile"
-                path.contains("quota-grants")->if (container.auth.state.value.session?.account?.isAdmin == true) "quota_grants" else "quota"
-                path.startsWith("/cards/")->"card_detail"
-                path.contains("/members")->"members"
-                path.contains("freeze")->"release_control"
-                path.contains("policy")->"policy"
+                path.contains("quota-grants")->"quota"
                 path.startsWith("/deployments")||path.startsWith("/v2/deployments")->"deployments"
-                path=="/users"||path.startsWith("/users/")||path=="/projects"||path.contains("/environments")||path.contains("/devices")->"admin"
                 path.startsWith("/artifacts")->"artifacts"
                 else->"requests"
             }
-            if(route !in LiveAccountController.accountRoutes&&route !in setOf("quota","quota_grants")&&record.projectId!=container.projects.state.value.selected?.id){host.navigate("projects");return}
+            if(route !in LiveAccountController.accountRoutes&&route !in setOf("quota")&&record.projectId!=container.projects.state.value.selected?.id){host.navigate("projects");return}
             val args=Bundle()
             if(route=="deployment_detail")args.putString("deployment_id",record.reference?.substringBefore('~'))
-            if(route=="card_detail"&&parts.size>2)args.putString("card_id",parts[2])
             host.navigate(route,args)
         }
         suspend fun check(record:RecoveryRecord) {
+            if (MobileRecoveryPolicy.requiresWeb(record.path)) { related(record); return }
             val path=when {
                 record.path.endsWith("/run")->record.reference?.substringBefore('~')?.let { "/deployments/${apiId(it)}" }
                 record.path=="/decisions/sign"->record.reference?.split('~')?.let { if(it.size==5)"/release-requests/${apiId(it[1])}/approvals" else "/signing-challenges/${apiId(it.first())}" }

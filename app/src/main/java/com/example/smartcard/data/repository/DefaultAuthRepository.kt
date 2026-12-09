@@ -43,6 +43,21 @@ class DefaultAuthRepository(private val api: AccountApi, private val sessions: S
             AppResult.Failure(failure)
         }
     }
+    override suspend fun changePassword(current: String, replacement: String, key: String): AppResult<Unit> {
+        val lease = sessions.lease() ?: return AppResult.Failure(AppFailure("AUTH_INVALID",401))
+        if (current.isEmpty() || current.length > 1024 || replacement.length !in 10..1024 || replacement == current)
+            return AppResult.Failure(AppFailure("PASSWORD_FORMAT_INVALID"))
+        return try {
+            api.changePassword(lease.serverUrl, lease.token, current, replacement, key)
+            currentCoroutineContext().ensureActive()
+            if (!sessions.matches(lease)) AppResult.Failure(AppFailure("AUTH_INVALID",401)) else AppResult.Success(Unit)
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (error: Exception) {
+            val failure=error.asFailure()
+            if (failure.status==401) sessions.invalidate(lease.generation,SignOutReason.INVALID)
+            AppResult.Failure(failure)
+        }
+    }
     override suspend fun logout(): AppResult<Unit> {
         val lease = sessions.lease()
         sessions.clear()

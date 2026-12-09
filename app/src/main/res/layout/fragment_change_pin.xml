@@ -58,7 +58,7 @@
                     android:inputType="numberPassword"
                     android:saveEnabled="false"
                     android:importantForAutofill="no"
-                    android:maxLength="12"/>
+                    android:maxLength="6"/>
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -74,7 +74,7 @@
                     android:inputType="numberPassword"
                     android:saveEnabled="false"
                     android:importantForAutofill="no"
-                    android:maxLength="12"/>
+                    android:maxLength="6"/>
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
         <com.google.android.material.button.MaterialButton

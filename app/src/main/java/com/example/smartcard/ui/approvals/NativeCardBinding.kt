@@ -34,6 +34,8 @@ class NativeCardBinding(private val fragment: Fragment, private val route: Strin
     }
     fun bind(view: View, vm: ApprovalViewModel) {
         model = vm
+        for ((id, destination) in listOf(R.id.native_profile to "profile", R.id.native_pin to "change_pin", R.id.native_receipts to "receipts"))
+            view.findViewById<View>(id).setOnClickListener { (fragment.requireActivity() as MainActivity).navigate(destination) }
         view.findViewById<View>(R.id.native_read).setOnClickListener { vm.refreshNative() }
         view.findViewById<View>(R.id.native_actions).setOnClickListener { menu(vm) }
         view.findViewById<View>(R.id.native_complete).setOnClickListener {
@@ -49,9 +51,10 @@ class NativeCardBinding(private val fragment: Fragment, private val route: Strin
         bitmap?.recycle(); bitmap = null; displayed = null
     }
     fun render(view: View, ui: ApprovalState) {
-        val native = route in setOf("card", "card_auth", "enrollment")
+        val native = route in setOf("card", "card_auth")
         val approver = ProjectRole.APPROVER in RoleUiPolicy.roles(ui.account, ui.scope?.projectId)
-        view.findViewById<View>(R.id.native_card_section).isVisible = native && ui.bridge.connected
+        view.findViewById<View>(R.id.native_card_section).isVisible = native && approver
+        for (id in listOf(R.id.native_profile, R.id.native_pin, R.id.native_receipts)) view.findViewById<View>(id).apply { isVisible = approver; isEnabled = !ui.busy }
         view.findViewById<View>(R.id.native_read).isEnabled = !ui.busy && ui.bridge.authenticated
         view.findViewById<View>(R.id.native_read).isVisible = approver
         view.findViewById<View>(R.id.native_actions).isEnabled = !ui.busy && ui.bridge.connected
@@ -69,8 +72,6 @@ class NativeCardBinding(private val fragment: Fragment, private val route: Strin
                 "receipts_archived" -> R.string.native_archived
                 "photo_loaded" -> if (ui.nativePhoto == null) R.string.native_photo_empty else R.string.native_photo_loaded
                 "photo_saved" -> R.string.native_photo_saved
-                "enrollment_prepared" -> R.string.native_enrollment_prepared
-                "enrolled" -> R.string.native_enrolled
                 else -> R.string.native_revoked
             }) }.orEmpty()
         }
@@ -81,13 +82,6 @@ class NativeCardBinding(private val fragment: Fragment, private val route: Strin
             clearPhoto(view); displayed = photo
             bitmap = photo?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
             image.setImageBitmap(bitmap)
-        }
-        if (ui.enrollmentUsers.isNotEmpty() && !ui.busy) {
-            val users = ui.enrollmentUsers; model?.consumeEnrollmentUsers()
-            ActionSheet.show(fragment, R.string.native_enroll, users.map { ReleaseRow(it.id, it.username, it.id) },
-                valid = { model?.state?.value?.scope == ui.scope && model?.state?.value?.account == ui.account }) { id ->
-                users.find { it.id == id }?.let { user -> confirm(R.string.native_enroll, "${user.username}\n${user.id}") { model?.prepareEnrollment(user) } }
-            }
         }
     }
     private fun confirm(title: Int, text: String, action: () -> Unit) {
@@ -104,38 +98,17 @@ class NativeCardBinding(private val fragment: Fragment, private val route: Strin
             if (ui.nativeCard != null) {
                 add(R.string.native_profile_edit) { editProfile(vm, ui.nativeCard.profile) }
                 add(R.string.native_profile_sync) { confirm(R.string.native_profile_sync, ui.nativeCard.profile.displayName) { vm.syncNativeProfile() } }
-                add(R.string.native_claim) { chooseGrant(vm) }
+                add(R.string.native_claim) { (fragment.requireActivity() as MainActivity).navigate("quota") }
             }
             add(R.string.native_photo_read) { vm.loadNativePhoto() }
-            add(R.string.native_photo_write) { picker.launch(arrayOf("image/jpeg", "image/png")) }
+
             add(R.string.native_reconcile) { confirm(R.string.native_reconcile, ui.bridge.cardId.orEmpty()) { vm.reconcileNative() } }
-            add(R.string.native_archive) { confirm(R.string.native_archive, fragment.getString(R.string.native_archive_confirm)) { vm.archiveNative() } }
+            add(R.string.native_archive) { (fragment.requireActivity() as MainActivity).navigate("receipts") }
         }
         if (approver && ui.bridge.ownerId == ui.account?.id) add(R.string.pin_change) { (fragment.requireActivity() as MainActivity).navigate("change_pin") }
-        if (ui.account?.isAdmin == true) {
-            if (ui.enrollment == null) add(R.string.native_enroll) { vm.loadEnrollmentUsers() }
-            else add(R.string.native_personalize) { editProfile(vm, NativeCardProfile("", ui.enrollment.ownerId, "", "", ""), true) }
-            add(R.string.native_revoke_sync) { confirm(R.string.native_revoke_sync, ui.bridge.cardId.orEmpty()) { vm.syncRevocation() } }
-        }
         ActionSheet.show(fragment, R.string.native_card_operations, actions.map { ReleaseRow(it.first.toString(), fragment.getString(it.first), "") }, searchable = false,
             valid = { val current = vm.state.value; current.scope == ui.scope && current.account == ui.account && current.bridge.cardId == ui.bridge.cardId && !current.busy }) { id ->
             actions.find { it.first.toString() == id }?.second?.invoke()
-        }
-    }
-    private fun chooseGrant(vm: ApprovalViewModel) {
-        val grants = vm.state.value.nativeGrants.filter { it.status in setOf("PENDING_ACCEPTANCE", "CLAIMING", "PENDING_RECONCILIATION") && it.expiresAt > System.currentTimeMillis() / 1000 }
-        if (grants.isEmpty()) {
-            MaterialAlertDialogBuilder(fragment.requireContext()).setMessage(R.string.native_no_grants).setPositiveButton(R.string.action_understood, null).showForView(fragment)
-            return
-        }
-        val snapshot = vm.state.value
-        ActionSheet.show(fragment, R.string.native_claim, grants.map { ReleaseRow(it.id, fragment.getString(R.string.modal_grant_amount, it.amount), "${it.id}\n${com.example.smartcard.ui.quota.QuotaText.time(it.expiresAt)}") },
-            valid = { vm.state.value.scope == snapshot.scope && vm.state.value.bridge.cardId == snapshot.bridge.cardId && !vm.state.value.busy }) { id ->
-            grants.find { it.id == id }?.let { grant ->
-                AppDialogs.pin(fragment, R.string.native_claim, fragment.getString(R.string.modal_claim_body, grant.id, grant.amount, grant.cardId)) { pin ->
-                    if (vm.state.value.scope == snapshot.scope && vm.state.value.bridge.cardId == grant.cardId) vm.claimNative(grant, pin)
-                }
-            }
         }
     }
     private fun field(group: LinearLayout, label: Int, value: String = "", secret: Boolean = false): TextInputEditText {
@@ -150,22 +123,21 @@ class NativeCardBinding(private val fragment: Fragment, private val route: Strin
     private fun group() = LinearLayout(fragment.requireContext()).apply {
         orientation = LinearLayout.VERTICAL; val padding = (24 * resources.displayMetrics.density).toInt(); setPadding(padding, 0, padding, 0)
     }
-    private fun editProfile(vm: ApprovalViewModel, original: NativeCardProfile, enrollment: Boolean = false) {
+    private fun editProfile(vm: ApprovalViewModel, original: NativeCardProfile) {
         val group = group()
         val fields = listOf(R.string.account_name to original.displayName, R.string.account_email to original.email,
             R.string.account_department to original.department, R.string.account_job_title to original.jobTitle).map { field(group, it.first, it.second) }
+        fields.forEachIndexed { index, input -> input.isEnabled = index == 1 }
         val snapshot = vm.state.value
-        val dialog = MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(if (enrollment) R.string.native_personalize else R.string.native_profile_edit)
-            .setMessage(if (enrollment) "${vm.state.value.enrollment?.cardId}\n${original.employeeCode}" else original.employeeCode).setView(group)
+        val dialog = MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.native_profile_edit)
+            .setMessage(R.string.profile_admin_required).setView(group)
             .setNegativeButton(R.string.picker_cancel, null).setPositiveButton(R.string.picker_apply, null).showForView(fragment)
         dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
             val profile = NativeCardProfile(fields[0].text.toString(), original.employeeCode, fields[1].text.toString(), fields[2].text.toString(), fields[3].text.toString())
             if (!profile.valid()) { (fields[0].parent.parent as TextInputLayout).error = fragment.getString(R.string.native_profile_invalid); return@setOnClickListener }
-            if (vm.state.value.scope != snapshot.scope || vm.state.value.bridge.cardId != snapshot.bridge.cardId || vm.state.value.enrollment != snapshot.enrollment) { dialog.dismiss(); return@setOnClickListener }
+            if (vm.state.value.scope != snapshot.scope || vm.state.value.bridge.cardId != snapshot.bridge.cardId) { dialog.dismiss(); return@setOnClickListener }
             dialog.dismiss()
-            if (enrollment) AppDialogs.pin(fragment, R.string.native_personalize, "${snapshot.enrollment?.cardId}\n${profile.displayName}") { pin ->
-                if (vm.state.value.scope == snapshot.scope && vm.state.value.enrollment == snapshot.enrollment) vm.personalize(profile, pin)
-            } else vm.saveNativeProfile(profile)
+            vm.saveNativeProfile(profile)
         }
     }
 }

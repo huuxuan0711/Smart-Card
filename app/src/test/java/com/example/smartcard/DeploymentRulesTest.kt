@@ -103,7 +103,7 @@ class DeploymentRulesTest {
         override suspend fun run(scope: ProjectScope, job: Deployment): AppResult<Unit> { calls++; return AppResult.Failure(AppFailure(if (status == null) "NETWORK_ERROR" else "BRIDGE_PAIRING_REQUIRED", status)) }
     }
     companion object {
-        private fun actor() = Account("operator", "operator", true, false, listOf(Membership("project", "Project", ProjectRole.OPERATOR), Membership("project", "Project", ProjectRole.DEVELOPER)))
+        private fun actor() = Account("operator", "operator", true, false, listOf(Membership("project", "Project", ProjectRole.APPROVER), Membership("project", "Project", ProjectRole.DEVELOPER)))
         private fun row() = ReleaseRequest("request", "release", "project", "apk", "env", "device", "creator", listOf("a", "b"), "Reason", "RELEASE", "APPROVED", 1, listOf("a", "b"), 2, 2, "APPROVED", true, false)
         private fun job() = Deployment("job", "request", null, "group", "device", "runner", "operator", "PREPARED", null, null, 1000, null, null, null)
         private fun history() = ProjectHistory(listOf(row()), emptyList(), listOf(job()), emptyList())

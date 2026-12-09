@@ -9,7 +9,7 @@ import java.util.Date
 import java.util.Locale
 
 object QuotaText {
-    fun time(epoch: Long) = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("vi", "VN")).format(Date(epoch * 1000))
+    fun time(epoch: Long) = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.forLanguageTag("vi-VN")).apply { timeZone = java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh") }.format(Date(epoch * 1000))
     fun status(context: Context, value: String?): String = when (value) {
         null, "all" -> context.getString(R.string.quota_live_all)
         else -> statusResource(value)?.let(context::getString) ?: value
@@ -34,9 +34,9 @@ object QuotaText {
         else -> null
     }
     fun name(state: QuotaState, id: String) = state.directory.usernames[id] ?: if (state.account?.id == id) state.account.username else id
-    fun choices(context: Context, state: QuotaState, kind: String, route: String, admin: Boolean): List<ReleaseRow> = when (kind) {
-        "card" -> (if (!admin && route == "quota_history") listOf(ReleaseRow("all", context.getString(R.string.quota_live_all_cards), "")) else emptyList()) +
-            state.directory.cards.filter { route != "admin_grant" || it.status == "ACTIVE" }.map {
+    fun choices(context: Context, state: QuotaState, kind: String, route: String): List<ReleaseRow> = when (kind) {
+        "card" -> (if (route == "quota_history") listOf(ReleaseRow("all", context.getString(R.string.quota_live_all_cards), "")) else emptyList()) +
+            state.directory.cards.map {
                 ReleaseRow(it.id, name(state, it.ownerId), "${it.id}\n${it.status}")
             }
         "grant" -> listOf("all", "PENDING_ACCEPTANCE", "CLAIMING", "PENDING_RECONCILIATION", "ACCEPTED", "EXPIRED", "CANCELLED").map { ReleaseRow(it, status(context, it), "") }

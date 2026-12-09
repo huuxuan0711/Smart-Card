@@ -12,12 +12,12 @@ sealed interface DeploymentMutation {
     val scope: ProjectScope
     val key: String
     data class Prepare(override val scope: ProjectScope, val draft: PrepareDraft, override val key: String = UUID.randomUUID().toString()) : DeploymentMutation
-    data class Rollback(override val scope: ProjectScope, val draft: RollbackDraft, override val key: String = UUID.randomUUID().toString()) : DeploymentMutation
+    data class Rollback(override val scope: ProjectScope, val draft: RollbackDraft, override val key: String = UUID.randomUUID().toString(), val baselineId: String? = null) : DeploymentMutation
 }
 data class PendingDeployment(val mutation: DeploymentMutation, val inFlight: Boolean)
 sealed interface DeploymentSaved {
     data class Job(val value: Deployment) : DeploymentSaved
-    data class Request(val value: ReleaseRequest) : DeploymentSaved
+    data class Request(val value: ReleaseRequest, val baselineChanged: Boolean = false) : DeploymentSaved
 }
 data class RunAttempt(val scope: ProjectScope, val jobId: String)
 class DeploymentOperations(private val repository: DeploymentRepository, private val runner: DeploymentRunner) {
@@ -44,7 +44,8 @@ class DeploymentOperations(private val repository: DeploymentRepository, private
         try {
             val result = when (operation) {
                 is DeploymentMutation.Prepare -> repository.prepare(operation.scope, operation.draft, operation.key, replay).map { DeploymentSaved.Job(it) }
-                is DeploymentMutation.Rollback -> repository.rollback(operation.scope, operation.draft, operation.key, replay).map { DeploymentSaved.Request(it) }
+                is DeploymentMutation.Rollback -> (operation.baselineId?.let { repository.rollbackReviewed(operation.scope,operation.draft,it,operation.key,replay) }
+                    ?: repository.rollback(operation.scope,operation.draft,operation.key,replay)).map { DeploymentSaved.Request(it,operation.baselineId!=null&&it.baseDeploymentId!=operation.baselineId) }
             }
             val uncertain = result is AppResult.Failure && (result.error.code in setOf("NETWORK_ERROR", "INVALID_RESPONSE") || (result.error.status ?: 0) >= 500 || replay && result.error.status == 403)
             mutable.update { if (it?.mutation == operation) if (uncertain) PendingDeployment(operation, false) else null else it }
@@ -60,13 +61,13 @@ class DeploymentOperations(private val repository: DeploymentRepository, private
         val latest = when (val response = repository.detail(scope, job.id)) { is AppResult.Success -> response.value; is AppResult.Failure -> return@withLock response }
         val context = when (val response = repository.context(scope, latest.requestId)) { is AppResult.Success -> response.value; is AppResult.Failure -> return@withLock response }
         val draft = context.draft()
-        if (!DeploymentRules.canRun(latest, actor, scope.projectId, context.review.frozen) || latest != job || draft == null ||
+        if (!DeploymentRules.canPrepare(context.request,actor) || !DeploymentRules.canRun(latest, actor, scope.projectId, context.review.frozen) || latest != job || draft == null ||
             draft.runnerId != job.runnerId || draft.groupId != job.groupId || draft.approvalId != job.approvalId)
             return@withLock AppResult.Failure(AppFailure("DEPLOYMENT_NOT_READY", 409))
         attempted.update { it + attempt }
         val result = runner.run(scope, latest)
         // An explicit authorization/validation refusal did not dispatch a job. Allow corrected input after another confirmation.
-        if (result is AppResult.Failure && result.error.status in setOf(401, 403, 422)) attempted.update { it - attempt }
+        if (result is AppResult.Failure && (result.error.status in setOf(401, 403, 422) || result.error.code=="BRIDGE_ROLE_CONTRACT_PENDING")) attempted.update { it - attempt }
         result
     }
 }

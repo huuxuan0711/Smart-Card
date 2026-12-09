@@ -7,7 +7,7 @@
         <item name="android:lineSpacingExtra">3dp</item>
     </style>
     <style name="Text.ReleasePass.Body">
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
     </style>
     <style name="Text.ReleasePass.Small">
         <item name="android:textSize">13sp</item>
@@ -23,7 +23,7 @@
         <item name="android:textColor">@color/rp_muted</item>
     </style>
     <style name="Text.ReleasePass.Heading">
-        <item name="android:textSize">28sp</item>
+        <item name="android:textSize">24sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">-0.035</item>
     </style>
@@ -34,11 +34,11 @@
         <item name="android:textColor">@color/rp_on_dark</item>
     </style>
     <style name="Text.ReleasePass.Section">
-        <item name="android:textSize">17sp</item>
+        <item name="android:textSize">18sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
     <style name="Text.ReleasePass.CardTitle">
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
     <style name="Text.ReleasePass.Metric">
@@ -64,7 +64,7 @@
         <item name="android:textSize">14sp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="cornerRadius">14dp</item>
+        <item name="cornerRadius">12dp</item>
         <item name="android:paddingTop">12dp</item>
         <item name="android:paddingBottom">12dp</item>
         <item name="android:insetTop">3dp</item>

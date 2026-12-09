@@ -25,7 +25,7 @@ class DefaultProjectRepository(private val api: AccountApi, private val sessions
         mutable.update { if (it.generation == lease.generation) it.copy(loading = true, error = null) else ProjectState(lease.generation, loading = true) }
         return try {
             val projects = api.projects(lease.serverUrl, lease.token).map { it.toDomain() }
-                .filter { lease.account.canRead(it.id) }.distinctBy { it.id }
+                .filter { MobileAccess.canRead(lease.account, it.id) }.distinctBy { it.id }
             if (!sessions.matches(lease)) return AppResult.Failure(AppFailure("AUTH_INVALID", 401))
             mutable.update { if (it.generation != lease.generation || !sessions.matches(lease)) it else
                 it.copy(projects = projects, selected = it.selected?.let { selected -> projects.find { project -> project.id == selected.id } }, loading = false, error = null) }
@@ -40,7 +40,7 @@ class DefaultProjectRepository(private val api: AccountApi, private val sessions
     }
     override fun select(projectId: String): AppResult<Project> {
         val lease = sessions.lease() ?: return AppResult.Failure(AppFailure("AUTH_INVALID", 401))
-        val project = state.value.takeIf { it.generation == lease.generation }?.projects?.find { it.id == projectId && lease.account.canRead(it.id) }
+        val project = state.value.takeIf { it.generation == lease.generation }?.projects?.find { it.id == projectId && MobileAccess.canRead(lease.account, it.id) }
             ?: return AppResult.Failure(AppFailure("FORBIDDEN", 403))
         mutable.update { if (it.generation == lease.generation && sessions.matches(lease)) it.copy(selected = project) else it }
         return if (sessions.matches(lease) && state.value.selected?.id == project.id) AppResult.Success(project) else AppResult.Failure(AppFailure("AUTH_INVALID", 401))

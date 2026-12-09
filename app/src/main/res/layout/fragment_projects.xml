@@ -39,11 +39,9 @@
             android:indeterminate="true"
             android:layout_gravity="center"/>
         <com.google.android.material.button.MaterialButton android:id="@+id/projects_tools" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/backend_tools_title"/>
-        <com.google.android.material.button.MaterialButton android:id="@+id/projects_admin" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_admin_title" android:visibility="gone"/>
         <com.google.android.material.button.MaterialButton android:id="@+id/projects_profile" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_profile"/>
         <com.google.android.material.button.MaterialButton android:id="@+id/projects_recovery" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_recovery_title"/>
         <com.google.android.material.button.MaterialButton android:id="@+id/projects_quota" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.ReleasePass.Button.Secondary" android:text="@string/quota_live_my_quota"/>
-        <com.google.android.material.button.MaterialButton android:id="@+id/projects_quota_admin" android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/Widget.ReleasePass.Button.Secondary" android:text="@string/quota_live_admin_link" android:visibility="gone"/>
         <com.google.android.material.button.MaterialButton
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
+<com.google.android.material.button.MaterialButtonToggleGroup android:layout_width="match_parent" android:layout_height="wrap_content" app:singleSelection="true" app:selectionRequired="true">
+<com.google.android.material.button.MaterialButton android:id="@+id/receipt_on_card" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/p6_on_card"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/receipt_archived" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/p6_archived"/>
+</com.google.android.material.button.MaterialButtonToggleGroup>
+<com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/receipt_loading" android:layout_width="match_parent" android:layout_height="wrap_content" android:indeterminate="true"/>
+<TextView android:id="@+id/receipt_summary" style="@style/Text.ReleasePass.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="12dp" android:accessibilityLiveRegion="polite"/>
+<TextView android:id="@+id/receipt_error" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/rp_red" android:accessibilityLiveRegion="polite"/>
+<androidx.recyclerview.widget.RecyclerView android:id="@+id/receipt_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"/>
+<TextView android:id="@+id/receipt_empty" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/p6_receipts_empty"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/receipt_refresh" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/live_reload"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/receipt_connection" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_connection"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/receipt_auth" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/approval_bridge_authenticate"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/receipt_archive" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/native_archive"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/receipt_more" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quota_live_more"/>
+</LinearLayout></androidx.core.widget.NestedScrollView>

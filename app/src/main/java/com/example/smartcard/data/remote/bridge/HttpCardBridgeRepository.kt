@@ -22,12 +22,13 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
     private class Credentials(val scope: ProjectScope, val url: String, val pairing: CharArray)
     @Volatile private var credentials: Credentials? = null
     private val mutex = Mutex()
+    private val connectionEpoch = java.util.concurrent.atomic.AtomicLong()
     private val mutable = MutableStateFlow(BridgeStatus())
     private val authenticationEpoch = java.util.concurrent.atomic.AtomicLong()
     override val state = mutable.asStateFlow()
     override fun configure(scope: ProjectScope, url: String, pairing: String): AppResult<Unit> {
         val actor = access.actor(scope)
-        if (actor == null || !actor.isAdmin && !actor.hasRole(scope.projectId, ProjectRole.APPROVER)) return AppResult.Failure(AppFailure("FORBIDDEN", 403))
+        if (actor == null || !actor.hasRole(scope.projectId, ProjectRole.APPROVER)) return AppResult.Failure(AppFailure("FORBIDDEN", 403))
         val endpoint = EndpointPolicy.normalize(url, BuildConfig.DEBUG)?.takeIf { URI(it).host in setOf("127.0.0.1", "localhost", "10.0.2.2") }
             ?: return AppResult.Failure(AppFailure("SERVER_URL_INVALID"))
         if (pairing.isBlank() || pairing.length > 1024 || pairing.any { it.code !in 33..126 }) return AppResult.Failure(AppFailure("BRIDGE_PAIRING_REQUIRED"))
@@ -45,13 +46,29 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
         // Connecting never inherits a prior PIN-verification flag from another screen or login.
         bool(session, "backend_authenticated")
         BridgeStatus(connected = true, authenticated = false, quotaSupported = supported,
-            cardId = session.optString("card_id").takeIf { it.isNotBlank() }, ownerId = session.optString("user_id").takeIf { it.isNotBlank() }).also { update(config, it) }
+            cardId = session.optString("card_id").takeIf { it.isNotBlank() && it != "null" }, ownerId = session.optString("user_id").takeIf { it.isNotBlank() && it != "null" },
+            personalized = session.opt("personalized") as? Boolean, connectionEpoch = connectionEpoch.incrementAndGet(),
+            pinRetries = (session.opt("retries") as? Number)?.toInt()).also { update(config, it) }
+    }
+    override suspend fun inspect(scope: ProjectScope) = execute(scope) { lease, config ->
+        if (!mutable.value.connected) throw ApiFailure(AppFailure("CARD_SESSION_EXPIRED"))
+        val row = JSONObject(call(lease, config, "/session"))
+        val card = row.optString("card_id").takeIf { it.isNotBlank() && it != "null" }
+        val owner = row.optString("user_id").takeIf { it.isNotBlank() && it != "null" }
+        mutable.value.copy(cardId = card, ownerId = owner, personalized = row.opt("personalized") as? Boolean,
+            authenticated = mutable.value.authenticated && card == mutable.value.cardId && owner == mutable.value.ownerId && bool(row, "backend_authenticated"),
+            pinRetries = (row.opt("retries") as? Number)?.toInt()).also { update(config, it) }
     }
     override suspend fun verifyPin(scope: ProjectScope, pin: String) = execute(scope) { lease, config ->
         val epoch = authenticationEpoch.get()
+        if (!lease.account.hasRole(scope.projectId, ProjectRole.APPROVER)) throw ApiFailure(AppFailure("FORBIDDEN", 403))
         if (!mutable.value.connected) throw ApiFailure(AppFailure("CARD_SESSION_EXPIRED"))
-        if (!pin.matches(Regex("[0-9]{6,12}"))) throw ApiFailure(AppFailure("PIN_FORMAT_INVALID"))
+        if (mutable.value.ownerId != lease.account.id || mutable.value.cardId == null) throw ApiFailure(AppFailure("CARD_OWNER_MISMATCH", 403))
+        if (!CardPinPolicy.existing(pin)) throw ApiFailure(AppFailure("PIN_FORMAT_INVALID"))
         update(config, mutable.value.copy(authenticated = false))
+        val identity = JSONObject(call(lease, config, "/session"))
+        if (identity.optString("user_id") != lease.account.id || identity.optString("card_id") != mutable.value.cardId)
+            throw ApiFailure(AppFailure("CARD_OWNER_MISMATCH", 403))
         val response = JSONObject(call(lease, config, "/verify-pin", JSONObject().put("pin", pin)))
         if (response.optBoolean("pin_change_required")) throw ApiFailure(AppFailure("PIN_CHANGE_REQUIRED"))
         if (!bool(response, "verified")) throw ApiFailure(AppFailure("PIN_INVALID"))
@@ -70,7 +87,7 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
         if (!lease.account.hasRole(scope.projectId, ProjectRole.APPROVER)) throw ApiFailure(AppFailure("FORBIDDEN", 403))
         if (!status.connected || !status.authenticated) throw ApiFailure(AppFailure("CARD_SESSION_EXPIRED"))
         if (challenge.action != "REVOKE_APPROVAL" && !status.quotaSupported) throw ApiFailure(AppFailure("CARD_UPGRADE_REQUIRED"))
-        if (!pin.matches(Regex("[0-9]{6,12}"))) throw ApiFailure(AppFailure("PIN_FORMAT_INVALID"))
+        if (!CardPinPolicy.existing(pin)) throw ApiFailure(AppFailure("PIN_FORMAT_INVALID"))
         val session = JSONObject(call(lease, config, "/session"))
         if (!bool(session, "backend_authenticated")) {
             update(config, status.copy(authenticated = false)); throw ApiFailure(AppFailure("CARD_SESSION_EXPIRED"))
@@ -84,7 +101,7 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
         try {
             return execute(scope) { lease, config ->
                 if (!mutable.value.connected || card.ownerId != lease.account.id || card.status != "ACTIVE") throw ApiFailure(AppFailure("CARD_SESSION_EXPIRED"))
-                if (!oldPin.matches(Regex("[0-9]{6,12}")) || !newPin.matches(Regex("[0-9]{6,12}")) || oldPin == newPin) throw ApiFailure(AppFailure("PIN_FORMAT_INVALID"))
+                if (!CardPinPolicy.existing(oldPin) || !CardPinPolicy.new(newPin) || oldPin == newPin) throw ApiFailure(AppFailure("PIN_NEW_FORMAT_INVALID"))
                 client.call(config.url,"/change-pin","POST",lease.token,JSONObject().put("old_pin",oldPin).put("new_pin",newPin).toString(),
                     bridgePairing=String(config.pairing), recoveryReference="${card.id}~${card.version}~${card.pinChangedAt}")
                 val updated = managedCard(JSONObject(client.call(lease.serverUrl,"/cards/${apiId(card.id)}",token=lease.token)))
@@ -96,12 +113,14 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
     }
     private fun bool(json: JSONObject, key: String): Boolean = json.opt(key) as? Boolean
         ?: throw ApiFailure(AppFailure("BRIDGE_CONTRACT_UNSUPPORTED"))
-    private suspend fun call(lease: SessionStore.Lease, config: Credentials, path: String, body: JSONObject? = null, recoveryReference: String? = null) =
-        client.call(config.url, path, if (body == null) "GET" else "POST", lease.token, body?.toString(), bridgePairing = String(config.pairing), recoveryReference = recoveryReference)
+    private suspend fun call(lease: SessionStore.Lease, config: Credentials, path: String, body: JSONObject? = null, recoveryReference: String? = null): String {
+        if (credentials !== config || access.actor(config.scope) != lease.account) throw ApiFailure(AppFailure("SCOPE_CHANGED"))
+        return client.call(config.url, path, if (body == null) "GET" else "POST", lease.token, body?.toString(), bridgePairing = String(config.pairing), recoveryReference = recoveryReference)
+    }
     private suspend fun <T> execute(scope: ProjectScope, operation: suspend (SessionStore.Lease, Credentials) -> T): AppResult<T> = mutex.withLock {
         val config = credentials?.takeIf { it.scope == scope } ?: return@withLock AppResult.Failure(AppFailure("BRIDGE_PAIRING_REQUIRED"))
         access.execute(scope, invalidateUnauthorized = false) { lease ->
-            if (!lease.account.isAdmin && !lease.account.hasRole(scope.projectId, ProjectRole.APPROVER)) throw ApiFailure(AppFailure("FORBIDDEN", 403))
+            if (!lease.account.hasRole(scope.projectId, ProjectRole.APPROVER)) throw ApiFailure(AppFailure("FORBIDDEN", 403))
             try { operation(lease, config).also { if (credentials !== config) throw ApiFailure(AppFailure("SCOPE_CHANGED")) } }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (e: Exception) {
@@ -164,6 +183,7 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
         active(lease, config)
         val original = profile(JSONObject(call(lease, config, "/profile")).getJSONObject("profile"))
         if (original.employeeCode != profile.employeeCode || !profile.valid()) throw ApiFailure(AppFailure("PROFILE_INVALID", 422))
+        if (original.copy(email = profile.email) != profile) throw ApiFailure(AppFailure("PROFILE_ADMIN_REQUIRED", 403))
         call(lease, config, "/profile", profileBody(profile))
         require(profile(JSONObject(call(lease, config, "/profile")).getJSONObject("profile")) == profile)
         client.confirmBridge("/profile", lease.token); Unit
@@ -182,15 +202,9 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
             NativeCardPhoto(bytes, row.getString("mime_type").also { require(it in setOf("image/png", "image/jpeg")) }, row.getString("sha256"))
         }
     }
-    override suspend fun savePhoto(scope: ProjectScope, bytes: ByteArray) = execute(scope) { lease, config ->
-        active(lease, config)
-        if (bytes.size !in 3..32000 || bytes[0] != 0xff.toByte() || bytes[1] != 0xd8.toByte() || bytes[2] != 0xff.toByte()) throw ApiFailure(AppFailure("PHOTO_INVALID", 422))
-        val result = JSONObject(call(lease, config, "/profile/photo", JSONObject().put("mime_type", "image/jpeg").put("image_base64", java.util.Base64.getEncoder().encodeToString(bytes))))
-        require(bool(result, "stored_on_card") && result.getString("sha256") == OracleCardCodec.hash(bytes) && result.getInt("size_bytes") == bytes.size)
-        val actual = JSONObject(call(lease, config, "/profile/photo"))
-        require(bool(actual, "has_photo") && actual.getString("sha256") == OracleCardCodec.hash(bytes))
-        client.confirmBridge("/profile/photo", lease.token); Unit
-    }
+    // No admin consent proof exists in the current app contract. Do not reuse owner self-upload.
+    override suspend fun savePhoto(scope: ProjectScope, bytes: ByteArray): AppResult<Unit> =
+        AppResult.Failure(AppFailure("PROFILE_ADMIN_REQUIRED", 403))
     private suspend fun grants(lease: SessionStore.Lease, config: Credentials, card: String): List<NativeQuotaGrant> {
         val rows = JSONArray(client.call(lease.serverUrl, "/oracle/cards/${apiId(card)}/quota-grants", token = lease.token))
         return (0 until rows.length()).map { i -> rows.getJSONObject(i).let { row ->
@@ -201,7 +215,7 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
     override suspend fun grants(scope: ProjectScope) = execute(scope) { lease, config -> grants(lease, config, active(lease, config)) }
     override suspend fun claim(scope: ProjectScope, grant: NativeQuotaGrant, pin: String) = execute(scope) { lease, config ->
         val card = active(lease, config)
-        require(grant.cardId == card && grant.ownerId == lease.account.id && pin.matches(Regex("[0-9]{6,12}")))
+        require(grant.cardId == card && grant.ownerId == lease.account.id && CardPinPolicy.existing(pin))
         val current = grants(lease, config, card).single { it.id == grant.id }
         require(current == grant && current.status in setOf("PENDING_ACCEPTANCE", "CLAIMING", "PENDING_RECONCILIATION") && current.expiresAt > System.currentTimeMillis() / 1000)
         val response = JSONObject(call(lease, config, "/quota/claim", JSONObject().put("grant_id", grant.id).put("pin", pin), grant.id))
@@ -238,33 +252,6 @@ class HttpCardBridgeRepository(private val client: BackendClient, private val ac
         val receipt = receipts(lease, config).singleOrNull { it.challengeId == challenge.id && it.descriptorHash == challenge.descriptorHash }
             ?: throw ApiFailure(AppFailure("DECISION_RECEIPT_NOT_FOUND", 404))
         bool(JSONObject(call(lease, config, "/decisions/complete", JSONObject().put("receipt_index", receipt.index))), "backend_accepted")
-    }
-    override suspend fun enrollmentUsers(scope: ProjectScope) = execute(scope) { lease, _ ->
-        if (!lease.account.isAdmin) throw ApiFailure(AppFailure("FORBIDDEN", 403))
-        val rows = JSONArray(client.call(lease.serverUrl, "/users", token = lease.token))
-        (0 until rows.length()).map { rows.getJSONObject(it).let { row -> ManagedUser(row.getString("id"), row.getString("username"), row.getBoolean("active"), row.getBoolean("is_admin")) } }.filter { it.active }
-    }
-    override suspend fun prepareEnrollment(scope: ProjectScope, user: ManagedUser) = execute(scope) { lease, config ->
-        if (!lease.account.isAdmin || !user.active) throw ApiFailure(AppFailure("FORBIDDEN", 403))
-        val row = JSONObject(call(lease, config, "/enrollments/prepare", JSONObject().put("user_id", user.id)))
-        NativeEnrollment(row.getString("id"), row.getString("card_id"), row.getString("user_id"), row.getLong("expires_at")).also { require(it.ownerId == user.id) }
-    }
-    override suspend fun personalize(scope: ProjectScope, enrollment: NativeEnrollment, profile: NativeCardProfile, pin: String) = execute(scope) { lease, config ->
-        if (!lease.account.isAdmin) throw ApiFailure(AppFailure("FORBIDDEN", 403))
-        require(pin.matches(Regex("[0-9]{6,12}")) && enrollment.expiresAt > System.currentTimeMillis() / 1000)
-        val row = JSONObject(call(lease, config, "/enrollments/personalize", JSONObject().put("enrollment_id", enrollment.id).put("pin", pin).put("profile", profileBody(profile, true)), enrollment.cardId))
-        require(row.getString("id") == enrollment.cardId && row.getString("owner_id") == enrollment.ownerId && row.getString("status") == "ACTIVE")
-        val registered = JSONObject(client.call(lease.serverUrl, "/cards/${apiId(enrollment.cardId)}", token = lease.token))
-        require(registered.getString("owner_id") == enrollment.ownerId && registered.getString("status") == "ACTIVE")
-        update(config, BridgeStatus()); Unit
-    }
-    override suspend fun syncRevocation(scope: ProjectScope) = execute(scope) { lease, config ->
-        if (!lease.account.isAdmin) throw ApiFailure(AppFailure("FORBIDDEN", 403))
-        val row = JSONObject(call(lease, config, "/control/sync", JSONObject()))
-        val persisted = bool(row, "persisted_on_card")
-        require(row.getString("status") == if (persisted) "revoked" else "active")
-        client.confirmBridge("/control/sync", lease.token)
-        update(config, mutable.value.copy(authenticated = false)); persisted
     }
     override fun forget() {
         authenticationEpoch.incrementAndGet()

@@ -10,7 +10,6 @@
 
 
 <com.google.android.material.button.MaterialButton android:id="@+id/approval_backend_complete" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/backend_tool_decision_complete" android:visibility="gone" />
-<com.google.android.material.button.MaterialButton android:id="@+id/approval_emergency" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/backend_tool_emergency_revoke" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton android:id="@+id/approval_reload" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/live_reload"/>
 <com.google.android.material.button.MaterialButton android:id="@+id/approval_help" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/modal_help"/>
 <com.google.android.material.button.MaterialButton android:id="@+id/approval_error_help" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/modal_error_help" android:visibility="gone"/>
@@ -23,7 +22,8 @@
             <TextView android:id="@+id/approval_metadata" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:textIsSelectable="true"/>
 
 
-            <androidx.recyclerview.widget.RecyclerView android:id="@+id/approval_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/approval_permissions_toggle" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/p6_permissions_title"/>
+<androidx.recyclerview.widget.RecyclerView android:id="@+id/approval_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"/>
 
 
             <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/approval_ack" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/approval_ack"/>
@@ -42,7 +42,8 @@
                 <LinearLayout android:id="@+id/approval_bridge_section" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 
 
-                    <TextView android:id="@+id/approval_bridge_status" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
+                    <TextView android:id="@+id/approval_pin_retries" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:textIsSelectable="true"/>
+<TextView android:id="@+id/approval_bridge_status" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp"/>
 
 
                     <com.google.android.material.button.MaterialButton android:id="@+id/approval_connection" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_connection" />
@@ -60,7 +61,10 @@
 
                 <LinearLayout android:id="@+id/native_card_section" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
                     <com.google.android.material.button.MaterialButton android:id="@+id/native_read" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/native_read"/>
-                    <com.google.android.material.button.MaterialButton android:id="@+id/native_actions" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/native_card_operations"/>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/native_profile" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_profile_title"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/native_pin" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pin_change"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/native_receipts" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_receipts"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/native_actions" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/native_card_operations"/>
                     <TextView android:id="@+id/native_message" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone"/>
                     <ImageView android:id="@+id/native_photo" android:layout_width="match_parent" android:layout_height="wrap_content" android:adjustViewBounds="true" android:maxHeight="256dp" android:contentDescription="@string/account_photo_title" android:visibility="gone"/>
                 </LinearLayout>
@@ -73,7 +77,7 @@
                 <com.google.android.material.button.MaterialButton android:id="@+id/approval_prepare" style="@style/Widget.ReleasePass.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/approval_prepare"/>
 
 
-                <TextView android:id="@+id/approval_descriptor" style="@style/Text.ReleasePass.Mono" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:textIsSelectable="true"/>
+                <TextView android:id="@+id/approval_descriptor" style="@style/Text.ReleasePass.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:textIsSelectable="true"/>
 
 
                 <TextView android:id="@+id/approval_cost" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:text="@string/approval_cost"/>
@@ -92,10 +96,12 @@
             </LinearLayout>
 
 
-            <com.google.android.material.button.MaterialButton android:id="@+id/approval_open_quota" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quota_live_my_quota"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/approval_technical_toggle" style="@style/Widget.ReleasePass.Button.Text" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/p6_technical"/>
+<TextView android:id="@+id/approval_technical" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:textIsSelectable="true"/>
+<com.google.android.material.button.MaterialButton android:id="@+id/approval_open_quota" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quota_live_my_quota"/>
         <com.google.android.material.button.MaterialButton android:id="@+id/approval_open_compare" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/approval_compare"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/approval_open_verify" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/approval_verify"/>
-                <com.google.android.material.button.MaterialButton android:id="@+id/approval_deploy" style="@style/Widget.ReleasePass.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/deploy_live_prepare" android:visibility="gone"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/approval_deploy" style="@style/Widget.ReleasePass.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/p6_view_deployment" android:visibility="gone"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/approval_open_request" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/approval_view_request"/>
 
 

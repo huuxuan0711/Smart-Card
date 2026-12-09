@@ -174,5 +174,7 @@
             android:layout_height="wrap_content"
             android:text="@string/deploy_live_save_rollback"
             app:icon="@drawable/ic_lucide_undo_2"/>
+        <TextView android:id="@+id/rollback_review_context" style="@style/Text.ReleasePass.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" />
+        <TextView style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="12dp" android:text="@string/dev_rollback_note" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

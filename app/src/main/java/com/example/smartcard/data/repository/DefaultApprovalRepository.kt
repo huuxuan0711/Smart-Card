@@ -4,6 +4,7 @@ import com.example.smartcard.data.remote.backend.*
 import com.example.smartcard.domain.model.*
 import com.example.smartcard.domain.repository.ApprovalRepository
 import org.json.JSONObject
+import org.json.JSONArray
 
 class DefaultApprovalRepository(private val api: HttpApprovalApi, private val access: ProjectAccess) : ApprovalRepository {
     private suspend fun challenge(server: String, token: String, body: String, revokeId: String?): DecisionChallenge {
@@ -39,7 +40,11 @@ class DefaultApprovalRepository(private val api: HttpApprovalApi, private val ac
         }
     }
     override suspend fun cards(scope: ProjectScope) = access.execute(scope) { lease ->
-        api.cards(api.get(lease.serverUrl, lease.token, "/cards")).filter { it.ownerId == lease.account.id }
+        JSONObject(api.get(lease.serverUrl, lease.token, "/me/profile")).let { profile ->
+            val id = profile.optString("card_id").takeIf { !profile.isNull("card_id") && it.isNotBlank() }
+            if (id == null) emptyList() else api.cards(JSONArray().put(JSONObject(api.get(lease.serverUrl, lease.token, "/cards/${apiId(id)}"))).toString())
+                .also { require(it.single().id == id && it.single().ownerId == lease.account.id) }
+        }
     }
     override suspend fun challenge(scope: ProjectScope, review: ApprovalReview, card: RegisteredCard,
         comparisonAcknowledged: Boolean, revokeId: String?, reason: String?, key: String) = access.execute(scope, ProjectRole.APPROVER) { lease ->

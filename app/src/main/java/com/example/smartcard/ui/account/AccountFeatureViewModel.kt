@@ -11,12 +11,12 @@ import kotlinx.coroutines.flow.*
 import java.util.UUID
 
 data class AccountFeatureState(val scope: AccountScope?=null,val account: Account?=null,val projectId: String?=null,val loading:Boolean=true,val busy:Boolean=false,val ready:Boolean=false,
-    val error:AppFailure?=null,val conflict:Boolean=false,val uncertain:Boolean=false,val data:Administration=Administration(),val profile:PersonalProfile?=null,
+    val error:AppFailure?=null,val conflict:Boolean=false,val uncertain:Boolean=false,val profile:PersonalProfile?=null,
     val draft:ProfileDraft?=null,val photo:ByteArray?=null,val selectedPhoto:ByteArray?=null,val cards:List<ManagedCard> = emptyList(),val receipts:List<ArchivedReceipt> = emptyList(),
-    val nextOffset:Int?=null,val query:String="",val message:String?=null) {
+    val nextOffset:Int?=null,val query:String="",val message:String?=null,val projectName:String?=null) {
     val editable get()=scope!=null && ready && !loading && !busy && !conflict && !uncertain
 }
-class AccountFeatureViewModel(private val route:String,private val cardId:String?,private val personal:PersonalRepository,private val administration:AdministrationRepository,
+class AccountFeatureViewModel(private val route:String,private val cardId:String?,private val personal:PersonalRepository,
     private val auth:AuthRepository,private val projects:ProjectRepository,private val photos:ProfilePhotos,private val bridge:CardBridgeRepository,private val receiptId:String?):ViewModel() {
     private val mutable=MutableStateFlow(AccountFeatureState())
     val state=mutable.asStateFlow()
@@ -25,9 +25,9 @@ class AccountFeatureViewModel(private val route:String,private val cardId:String
     private var retry:(suspend ()->Unit)?=null
     init { viewModelScope.launch {
         combine(auth.state,projects.state) { a,p -> a.session?.let { session -> Triple(AccountScope(session.generation,session.account.id),session.account,
-            p.selected?.id?.takeIf { p.generation==session.generation }) } }.distinctUntilChanged().collect { current ->
+            p.selected?.takeIf { p.generation==session.generation && session.account.canRead(it.id) }) } }.distinctUntilChanged().collect { current ->
             load?.cancel();operation?.cancel();retry=null
-            mutable.value=AccountFeatureState(scope=current?.first,account=current?.second,projectId=current?.third,loading=current!=null)
+            mutable.value=AccountFeatureState(scope=current?.first,account=current?.second,projectId=current?.third?.id,projectName=current?.third?.name,loading=current!=null)
             if(current!=null)refresh()
         }
     } }
@@ -60,13 +60,10 @@ class AccountFeatureViewModel(private val route:String,private val cardId:String
                 }
                 "change_pin" -> { val cards=personal.cards(scope).data();update(scope){it.copy(cards=cards,loading=false,ready=true)} }
                 "connection" -> update(scope){it.copy(loading=false,ready=true)}
-                else -> {
-                    val data=administration.load(scope,current.projectId,route).data()
-                    update(scope){it.copy(data=data,loading=false,ready=true)}
-                }
+                else -> throw FeatureFailure(AppFailure("FORBIDDEN",403))
             }
         } catch(cancelled:CancellationException){throw cancelled}
-          catch(failure:FeatureFailure){update(scope){it.copy(loading=false,ready=false,error=failure.failure,profile=null,photo=null,cards=emptyList(),receipts=emptyList(),data=Administration())}} }
+          catch(failure:FeatureFailure){update(scope){it.copy(loading=false,ready=false,error=failure.failure,profile=null,photo=null,cards=emptyList(),receipts=emptyList())}} }
     }
     fun more() {
         val s=state.value;val scope=s.scope ?: return;val offset=s.nextOffset ?: return
@@ -115,32 +112,11 @@ class AccountFeatureViewModel(private val route:String,private val cardId:String
         }
         operation=viewModelScope.launch { retry?.invoke() }
     }
-    fun command(expected:AccountFeatureState,command:AdminCommand) {
-        val s=state.value;val scope=s.scope ?: return
-        if(!s.editable||s.scope!=expected.scope||s.projectId!=expected.projectId||s.data!=expected.data)return
-        val error=AccountFeatureRules.validate(command,s.account!!,s.data)
-        if(error!=null){mutable.update { it.copy(error=AppFailure(error)) };return}
-        val key=UUID.randomUUID().toString()
-        val work:suspend ()->Unit={
-            update(scope){it.copy(busy=true,error=null)}
-            when(val result=administration.execute(scope,s.projectId,s.data,command,key)) {
-                is AppResult.Success -> {
-                    retry=null;update(scope){it.copy(busy=false,uncertain=false,message="saved")}
-                    if(command.action in setOf(AdminAction.CREATE_PROJECT,AdminAction.ADD_ROLE,AdminAction.REMOVE_ROLE,AdminAction.USER_STATE)){auth.refreshAccount();projects.refresh()}
-                    refresh(true)
-                }
-                is AppResult.Failure -> failed(scope,result.error,command.action.idempotent)
-            }
-        }
-        // Passwords only belong to the running request and never to retry/state.
-        retry=if(command.action.idempotent)work else null
-        operation=viewModelScope.launch { work() }
-    }
     fun changePin(oldPin:String,newPin:String,confirmation:String) {
         val s=state.value;val scope=s.scope ?: return;val project=s.projectId
         if(!s.editable)return
         if(project==null||s.account?.hasRole(project,ProjectRole.APPROVER)!=true){mutable.update { it.copy(error=AppFailure("FORBIDDEN",403)) };return}
-        if(newPin!=confirmation||newPin==oldPin||!oldPin.matches(Regex("[0-9]{6,12}"))||!newPin.matches(Regex("[0-9]{6,12}"))){mutable.update { it.copy(error=AppFailure("PIN_FORMAT_INVALID")) };return}
+        if(newPin!=confirmation||newPin==oldPin||!CardPinPolicy.existing(oldPin)||!CardPinPolicy.new(newPin)){mutable.update { it.copy(error=AppFailure("PIN_NEW_FORMAT_INVALID")) };return}
         val card=s.cards.singleOrNull { it.status=="ACTIVE" } ?: run { mutable.update { it.copy(error=AppFailure("QUOTA_CARD_REQUIRED")) };return }
         mutable.update { it.copy(busy=true,error=null) }
         operation=viewModelScope.launch {

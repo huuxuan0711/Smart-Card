@@ -25,6 +25,9 @@ enum class AdminAction(val idempotent: Boolean) {
 }
 data class AdminCommand(val action: AdminAction, val resource: String? = null, val fields: Map<String, String> = emptyMap(), val version: Int? = null)
 object AccountFeatureRules {
+    fun emailOnly(original: PersonalProfile, draft: ProfileDraft) =
+        draft.name == original.name && draft.department == original.department.orEmpty() && draft.title == original.title.orEmpty()
+
     fun validProfile(d: ProfileDraft) = d.name.trim().length in 1..128 && d.email.trim().length <= 254 && d.department.trim().length <= 128 && d.title.trim().length <= 128 && d.version >= 1
     fun validate(command: AdminCommand, actor: Account, data: Administration): String? {
         if (!actor.active || !actor.isAdmin) return "FORBIDDEN"
@@ -35,7 +38,7 @@ object AccountFeatureRules {
             AdminAction.CREATE_PROJECT, AdminAction.CREATE_ENVIRONMENT -> if (!name("name")) "VALIDATION_ERROR" else null
             AdminAction.CREATE_DEVICE -> if (!name("name") || f["serial"]?.matches(Regex("emulator-[0-9]{1,119}")) != true || data.environments.none { it.id == command.resource }) "FORM_DEVICE" else null
             AdminAction.USER_STATE -> if (data.users.none { it.id == command.resource } || f["active"] !in setOf("true", "false") || command.resource == actor.id && f["active"] == "false") "FORBIDDEN" else null
-            AdminAction.ADD_ROLE -> if (data.users.none { it.id == command.resource && it.active } || ProjectRole.entries.none { it.name == f["role"] }) "VALIDATION_ERROR" else null
+            AdminAction.ADD_ROLE -> if (data.users.none { it.id == command.resource && it.active } || RoleMigrationPolicy.assignableRoles.none { it.name == f["role"] }) "VALIDATION_ERROR" else null
             AdminAction.REMOVE_ROLE -> if (data.members.none { it.id == command.resource && it.roles.any { role -> role.name == f["role"] } }) "VALIDATION_ERROR" else null
             AdminAction.REVOKE_CARD -> if (data.cards.none { it.id == command.resource && it.status == "ACTIVE" } || f["reason"]?.trim()?.length !in 1..4096) "FORM_REASON" else null
             AdminAction.KEY_POLICY, AdminAction.PIN_POLICY -> if (data.cards.none { it.id == command.resource && it.status == "ACTIVE" } || f["days"]?.toIntOrNull() !in 1..365) "VALIDATION_ERROR" else null

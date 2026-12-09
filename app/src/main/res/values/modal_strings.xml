@@ -4,8 +4,8 @@
     <string name="modal_error_help">Cách xử lý</string>
     <string name="modal_login_help">Hỗ trợ kết nối</string>
     <string name="modal_sign_title">Xác nhận ký duyệt</string>
-    <string name="modal_sign_body">Bản phát hành: %1$s\nPhiên bản: %2$s\nThẻ: %3$s\nHiệu lực đến: %4$s\n\nQuyết định này sử dụng 1 lượt ký.</string>
-    <string name="modal_revoke_body">Bản phát hành: %1$s\nThẻ: %2$s\n\nHủy duyệt không tiêu lượt ký. Quyết định chỉ được ghi nhận sau khi máy chủ chấp nhận.</string>
+    <string name="modal_sign_body">Bản phát hành: %1$s\nPhiên bản: %2$s\nThẻ: %3$s\nHiệu lực đến: %4$s\nThiết bị: %5$s\n\nQuyết định này sử dụng 1 lượt ký.</string>
+    <string name="modal_revoke_body">Bản phát hành: %1$s\nThẻ: %2$s\nThiết bị: %3$s\n\nHủy duyệt không tiêu lượt ký. Quyết định chỉ được ghi nhận sau khi máy chủ chấp nhận.</string>
     <string name="modal_auth_body">Xác thực bằng PIN của thẻ đang kết nối.</string>
     <string name="modal_claim_body">Khoản cấp: %1$s\nSố lượt nhận: %2$s\nThẻ: %3$s\n\nNhập PIN để nhận khoản cấp này lên thẻ.</string>
     <string name="modal_logout_title">Đăng xuất tài khoản?</string>
@@ -14,7 +14,6 @@
     <string name="modal_disconnect_body">Bạn cần kết nối và xác thực lại trước thao tác tiếp theo. Các quyết định đã được ghi nhận vẫn được giữ nguyên.</string>
     <string name="modal_deploy_ack">Tôi đã kiểm tra phiên bản và thiết bị đích.</string>
     <string name="modal_card_choice">Khóa v%1$d · Lượt ký %2$s</string>
-    <string name="modal_grant_amount">Nhận %1$s lượt</string>
     <string name="modal_revoke_sync_body">Thẻ: %1$s\n\nGhi lệnh thu hồi đã được máy chủ xác nhận xuống thẻ. Sau khi thu hồi, thẻ không thể tiếp tục xác thực hoặc ký duyệt.</string>
     <string name="modal_revoke_ack">Tôi đã kiểm tra đúng thẻ cần đồng bộ thu hồi.</string>
     <string name="guide_connection_title">Thiết lập kết nối</string>
@@ -46,7 +45,7 @@
     <string name="guide_quota_1_title">Kiểm tra khoản cấp</string>
     <string name="guide_quota_1">Chọn đúng thẻ, số lượt và thời hạn nhận. Quản trị viên cấp hạn mức; chủ thẻ là người nhận lên thẻ.</string>
     <string name="guide_quota_2_title">Nhận bằng thẻ của bạn</string>
-    <string name="guide_quota_2">Kết nối và xác thực thẻ, đọc dữ liệu, rồi chọn Nhận hạn mức trong Thao tác thẻ. Nhập PIN để xác nhận đúng khoản cấp.</string>
+    <string name="guide_quota_2">Mở Hạn mức ký, chọn khoản chờ nhận rồi kết nối đúng thẻ. Bấm Nhận lượt và nhập PIN để xác nhận khoản đang xem.</string>
     <string name="guide_quota_3_title">Đối soát khi cần</string>
     <string name="guide_quota_3">Chỉ coi đã nhận khi máy chủ ghi nhận. Nếu kết quả chưa rõ, đối soát biên nhận gốc trước khi nhận lại hoặc ký tiếp.</string>
     <string name="guide_deploy_title">Triển khai và rollback</string>

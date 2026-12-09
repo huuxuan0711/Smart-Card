@@ -37,7 +37,7 @@ class LiveBackendToolsController(private val fragment:Fragment,private val route
     private val apkPicker=fragment.registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->if(uri!=null)model?.verification(uri)}
     private val exporter=fragment.registerForActivityResult(ActivityResultContracts.StartActivityForResult()){result->model?.export(if(result.resultCode==Activity.RESULT_OK)result.data?.data else null)}
     fun bind(view:View) {
-        val feature=if(route=="enrollment")BackendTool.ENROLLMENT else fragment.arguments?.getString("tool")?.let { runCatching { BackendTool.valueOf(it) }.getOrNull() }
+        val feature=fragment.arguments?.getString("tool")?.let { runCatching { BackendTool.valueOf(it) }.getOrNull() }
         val vm=ViewModelProvider(fragment,container.backendToolsFactory(feature,fragment.arguments?.getString("reference")))[BackendToolsViewModel::class.java];model=vm
         host.findViewById<TextView>(R.id.page_title).setText(feature?.let(BackendToolsText::title) ?: R.string.backend_tools_title)
         val adapter=ReleaseRowAdapter { id->if(feature==null)open(host,BackendTool.valueOf(id))else vm.select(id) }

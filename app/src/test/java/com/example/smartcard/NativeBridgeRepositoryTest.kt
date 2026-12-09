@@ -34,6 +34,9 @@ class NativeBridgeRepositoryTest {
     private data class Call(val path: String, val method: String, val token: String?, val pairing: String?, val body: String?)
     private inner class Transport : HttpTransport() {
         val calls = mutableListOf<Call>()
+        var personalized = true
+        var lostPersonalize = false
+        var cardStatus = "ACTIVE"
         var authenticated = false
         var failPin = false
         var lostClaim = false
@@ -49,7 +52,15 @@ class NativeBridgeRepositoryTest {
                 "/readers" -> """{"readers":["Oracle Reader"]}"""
                 "/connect", "/disconnect" -> "{}"
                 "/capabilities" -> """{"quota_supported":true,"applet_version":3}"""
-                "/session" -> JSONObject().put("backend_authenticated", authenticated).put("card_id", connectedCard).put("user_id", owner).toString()
+                "/session" -> JSONObject().put("backend_authenticated", authenticated).put("personalized", personalized).put("retries",3).put("card_id", if(personalized)connectedCard else JSONObject.NULL).put("user_id", if(personalized)owner else JSONObject.NULL).toString()
+                "/enrollments/prepare" -> """{"id":"ticket","card_id":"$card","user_id":"$owner","expires_at":4102444800}"""
+                "/enrollments/personalize" -> {
+                    personalized=true
+                    if(lostPersonalize)throw IOException("lost personalization response")
+                    """{"id":"$card","owner_id":"$owner","status":"ACTIVE"}"""
+                }
+                "/cards/$card" -> """{"id":"$card","owner_id":"$owner","status":"$cardStatus"}"""
+                "/control/sync" -> """{"persisted_on_card":true,"status":"revoked"}"""
                 "/verify-pin" -> {
                     if (failPin) return Response(400, """{"detail":{"code":"PIN_INVALID","retries":2,"sw":"63C2"}}""", "correlation", null)
                     authenticated = true; """{"verified":true,"pin_change_required":false}"""
@@ -95,7 +106,7 @@ class NativeBridgeRepositoryTest {
             val recovery = NetworkRecovery(journal, { sessions.lease() }, projects)
             val repository = HttpCardBridgeRepository(BackendClient(transport, recovery), ProjectAccess(sessions, projects))
             val scope = ProjectScope(session.generation, "project")
-            assertTrue(repository.configure(scope, "http://127.0.0.1:8766", "pairing") is AppResult.Success)
+            assertEquals(!admin, repository.configure(scope, "http://127.0.0.1:8766", "pairing") is AppResult.Success)
             block(repository, transport, scope, journal, sessions)
         } finally { coroutines.cancel() }
     }
@@ -110,6 +121,26 @@ class NativeBridgeRepositoryTest {
             assertNotNull(sessions.state.value.session)
             assertEquals(1, http.calls.count { it.path == "/verify-pin" })
             assertTrue(http.calls.filter { it.path != "/health" }.all { it.token == "login-token" && it.pairing == "pairing" })
+        }
+    }
+    @Test fun changedCardIsRejectedBeforeAnyPinAttempt() = runBlocking {
+        fixture { repo, http, scope, _, _ ->
+            repo.connect(scope, "Oracle Reader")
+            http.connectedCard = "other"
+            assertEquals("CARD_OWNER_MISMATCH", (repo.verifyPin(scope, "123456") as AppResult.Failure).error.code)
+            assertEquals(0, http.calls.count { it.path == "/verify-pin" })
+            assertFalse(repo.state.value.authenticated)
+        }
+    }
+    @Test fun administrativeBridgeCommandsNeverSendRequestsFromMobile() = runBlocking {
+        for (admin in listOf(false,true)) fixture(admin=admin) { repo,http,scope,_,_->
+            val user=ManagedUser(owner,"Owner",true,false)
+            val ticket=NativeEnrollment("ticket",card,owner,Long.MAX_VALUE)
+            val profile=NativeCardProfile("Owner","NV001","","IT","Reviewer")
+            assertEquals("ADMIN_WEB_REQUIRED",(repo.prepareEnrollment(scope,user) as AppResult.Failure).error.code)
+            assertTrue(repo.personalize(scope,ticket,profile,"123456") is AppResult.Failure)
+            assertTrue(repo.syncRevocation(scope,card) is AppResult.Failure)
+            assertTrue(http.calls.isEmpty())
         }
     }
     @Test fun signingNeverRetriesAndRejectsWrongConnectedCard() = runBlocking {
@@ -163,11 +194,11 @@ class NativeBridgeRepositoryTest {
             assertEquals(0, JSONObject(http.calls.single { it.path == "/decisions/complete" }.body!!).getInt("receipt_index"))
         }
     }
-    @Test fun adminCanConnectForProvisioningWithoutAcquiringApproverPermission() = runBlocking {
+    @Test fun adminOnlyCannotConnectOrAcquireApproverPermission() = runBlocking {
         fixture(admin = true) { repo, http, scope, _, _ ->
-            assertTrue(repo.connect(scope, "Oracle Reader") is AppResult.Success)
+            assertTrue(repo.connect(scope, "Oracle Reader") is AppResult.Failure)
             val challenge = DecisionChallenge("challenge", "request", 1, "RELEASE", card, 1, "{}", "hash", 2000, null)
-            assertEquals("FORBIDDEN", (repo.sign(scope, challenge, "123456") as AppResult.Failure).error.code)
+            assertTrue(repo.sign(scope, challenge, "123456") is AppResult.Failure)
             assertEquals(0, http.calls.count { it.path == "/decisions/sign" })
         }
     }
@@ -177,8 +208,10 @@ class NativeBridgeRepositoryTest {
             val snapshot = (repo.snapshot(scope) as AppResult.Success).value
             assertEquals(card, snapshot.cardId); assertEquals("18446744073709551615", snapshot.counter)
             assertEquals(1, snapshot.receiptCount)
-            assertTrue(repo.saveProfile(scope, snapshot.profile.copy(displayName = "Tên mới")) is AppResult.Success)
-            assertEquals("Tên mới", http.profile.getString("display_name"))
+            assertTrue(repo.saveProfile(scope, snapshot.profile.copy(email = "new@example.com")) is AppResult.Success)
+            assertEquals("new@example.com", http.profile.getString("email"))
+            assertEquals("PROFILE_ADMIN_REQUIRED", (repo.saveProfile(scope, snapshot.profile.copy(displayName = "Changed")) as AppResult.Failure).error.code)
+            assertEquals("PROFILE_ADMIN_REQUIRED", (repo.savePhoto(scope, byteArrayOf(1, 2, 3)) as AppResult.Failure).error.code)
             assertTrue(journal.state.value.isEmpty())
             assertEquals("PROFILE_INVALID", (repo.saveProfile(scope, snapshot.profile.copy(employeeCode = "changed")) as AppResult.Failure).error.code)
             assertEquals(1, http.calls.count { it.path == "/profile" && it.method == "POST" })

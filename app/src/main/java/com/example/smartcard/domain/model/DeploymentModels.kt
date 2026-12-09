@@ -10,7 +10,7 @@ data class DeploymentSnapshot(val history: ProjectHistory, val catalog: ReleaseC
     fun request(job: Deployment) = history.requests.find { it.id == job.requestId }
     fun artifact(job: Deployment) = request(job)?.let { row -> catalog.artifacts.find { it.id == row.artifactId } }
     fun rollbackTargets(deviceId: String?) = history.deployments.filter {
-        it.status == "SUCCEEDED" && (deviceId == null || it.deviceId == deviceId) &&
+        it.status == "SUCCEEDED" && artifact(it)?.archivedAt == null && (deviceId == null || it.deviceId == deviceId) &&
             devices[it.deviceId]?.currentId?.let { current -> current != it.id } == true
     }
 }
@@ -28,8 +28,10 @@ data class PrepareContext(val snapshot: DeploymentSnapshot, val review: Approval
 }
 data class PrepareDraft(val requestId: String, val runnerId: String, val groupId: String?, val approvalId: String?)
 data class RollbackDraft(val targetId: String, val approverIds: List<String>, val reason: String)
+data class RollbackConfirmation(val scope: ProjectScope, val draft: RollbackDraft, val target: Deployment, val current: Deployment, val required: Int)
 object DeploymentRules {
+    fun canPrepare(request: ReleaseRequest, account: Account) = RoleMigrationPolicy.canDeploy(account, request.projectId) && request.requesterId != account.id
     val terminal = setOf("SUCCEEDED", "FAILED", "CANCELLED")
     fun canRun(job: Deployment, account: Account, projectId: String, frozen: Boolean) =
-        account.hasRole(projectId, ProjectRole.OPERATOR) && job.preparedBy == account.id && job.status == "PREPARED" && !frozen
+        RoleMigrationPolicy.canDeploy(account, projectId) && job.preparedBy == account.id && job.status == "PREPARED" && !frozen
 }

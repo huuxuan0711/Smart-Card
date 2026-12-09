@@ -13,7 +13,7 @@ import org.junit.Test
 class AccountRepositoriesTest {
     private val admin = Account("admin", "admin", true, true, emptyList())
     private fun account(id: String = "a") = Account(id, id, true, false,
-        listOf(Membership("p1", "One", ProjectRole.DEVELOPER), Membership("p2", "Two", ProjectRole.AUDITOR)))
+        listOf(Membership("p1", "One", ProjectRole.DEVELOPER), Membership("p2", "Two", ProjectRole.APPROVER)))
 
     @Test fun staleAccountResultIsDisposedBeforeItCanExposeOneTimeCredential() = runBlocking {
         val context = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -29,7 +29,7 @@ class AccountRepositoriesTest {
     }
     @Test fun adminAndProjectRolesAreIndependentAndInactiveAccountsAreDenied() {
         assertTrue(admin.canRead("any"))
-        assertTrue(RoutePermissions.allows("admin", admin, null))
+        assertFalse(RoutePermissions.allows("admin", admin, null))
         assertFalse(RoutePermissions.allows("upload", admin, "p1"))
         assertFalse(RoutePermissions.allows("sign", admin, "p1"))
         assertTrue(RoutePermissions.allows("upload", account(), "p1"))

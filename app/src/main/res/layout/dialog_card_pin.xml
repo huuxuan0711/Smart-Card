@@ -7,5 +7,8 @@
         <com.google.android.material.textfield.TextInputLayout android:id="@+id/modal_pin_input" style="@style/Widget.ReleasePass.TextInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/approval_pin" app:endIconMode="password_toggle">
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/modal_pin" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberPassword" android:imeOptions="actionDone" android:maxLength="12" android:saveEnabled="false" android:importantForAutofill="no" />
         </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/modal_pin_confirm_input" style="@style/Widget.ReleasePass.TextInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="@string/pin_confirm_label" app:endIconMode="password_toggle" android:visibility="gone">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/modal_pin_confirm" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberPassword" android:imeOptions="actionDone" android:maxLength="6" android:saveEnabled="false" android:importantForAutofill="no" />
+        </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

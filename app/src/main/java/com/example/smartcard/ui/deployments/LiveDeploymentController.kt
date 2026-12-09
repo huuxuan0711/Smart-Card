@@ -1,6 +1,7 @@
 package com.example.smartcard.ui.deployments
 
 import android.app.Dialog
+import androidx.activity.OnBackPressedCallback
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -39,7 +40,6 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
         val vm = ViewModelProvider(fragment, container.deploymentFactory(route, fragment.arguments?.getString("request_id"),
             fragment.arguments?.getString("deployment_id"), fragment.arguments?.getString("device_id")))[DeploymentViewModel::class.java]
         view.findViewById<View>(R.id.deploy_csv)?.apply { isVisible=true;setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.CSV) } }
-        view.findViewById<View>(R.id.deploy_mark_unknown)?.apply { isVisible=container.auth.state.value.session?.account?.isAdmin==true;setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.MARK_UNKNOWN,fragment.arguments?.getString("deployment_id")) } }
         view.findViewById<View>(R.id.deploy_refresh).setOnClickListener { vm.refresh() }
         view.findViewById<View>(R.id.deploy_help).setOnClickListener {
             val ui = vm.state.value
@@ -80,13 +80,19 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
             }
         }
         if (route == "rollback") {
+            fragment.requireActivity().onBackPressedDispatcher.addCallback(fragment.viewLifecycleOwner,object:OnBackPressedCallback(true){
+                override fun handleOnBackPressed(){
+                    val s=vm.state.value
+                    fun close(){androidx.navigation.fragment.NavHostFragment.findNavController(fragment).popBackStack()}
+                    if(s.busy||s.pending!=null||s.reason.isNotBlank()||s.approvers.isNotEmpty())AppDialogs.confirm(fragment,R.string.dev_leave_title,fragment.getString(if(s.busy||s.pending!=null)R.string.dev_leave_pending else R.string.dev_leave_draft),R.string.dev_leave){close()}else close()
+                }
+            })
             view.findViewById<View>(R.id.rollback_choose_target).setOnClickListener { choose("target") }
             view.findViewById<View>(R.id.rollback_approvers).setOnClickListener { choose("approvers") }
             view.findViewById<TextInputEditText>(R.id.rollback_reason).apply { setText(vm.state.value.reason); doAfterTextChanged { vm.reason(it.toString()) } }
             view.findViewById<View>(R.id.rollback_submit).setOnClickListener {
-                val draft = vm.rollbackDraft() ?: return@setOnClickListener
-                AppDialogs.confirm(fragment, R.string.deploy_live_save_rollback,
-                    fragment.getString(R.string.deploy_live_rollback_confirm, draft.second.targetId, draft.second.approverIds.joinToString { DeploymentText.name(vm.state.value, it) }, draft.second.reason)) { vm.rollback(draft) }
+                val expected = vm.rollbackConfirmation() ?: return@setOnClickListener
+                AppDialogs.confirm(fragment,R.string.dev_rollback_create,rollbackSummary(vm.state.value)+"\n\n"+fragment.getString(R.string.dev_rollback_note),R.string.dev_rollback_create){vm.rollback(expected)}
             }
         }
         if (route == "deployment_detail") {
@@ -122,6 +128,9 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
             view.findViewById<View>(R.id.deploy_refresh).isEnabled = !s.loading && !s.busy
             view.findViewById<View>(R.id.deploy_pending).isVisible = s.pending != null
             view.findViewById<View>(R.id.deploy_resume).apply { isVisible = s.pending != null; isEnabled = !s.busy && s.pending?.inFlight == false && s.pending.mutation.scope == s.scope }
+            view.findViewById<View>(R.id.deploy_role_notice).isVisible = route != "rollback" && s.account?.let { actor ->
+                s.scope?.let { RoleMigrationPolicy.deploymentPending(actor, it.projectId) }
+            } == true
             when (route) {
                 "history", "deployments" -> renderList(view, s, adapter!!)
                 "prepare" -> renderPrepare(view, s)
@@ -132,7 +141,7 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
                 vm.consumeSaved()
                 when (saved) {
                     is DeploymentSaved.Job -> host.showDeploymentJob(saved.value.id, route == "prepare")
-                    is DeploymentSaved.Request -> host.showRollbackRequest(saved.value.id, route == "rollback")
+                    is DeploymentSaved.Request -> host.showRollbackRequest(saved.value.id, route == "rollback", saved.baselineChanged)
                 }
             }
         } } }
@@ -148,7 +157,7 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
     }
     private fun renderPrepare(view: View, s: DeploymentState) {
         val context = s.context
-        val ready = context?.draft() != null
+        val ready = context?.draft() != null && context.request.let { s.account?.let { actor -> DeploymentRules.canPrepare(it, actor) } } == true
         view.findViewById<TextView>(R.id.prepare_readiness).setText(if (ready) R.string.deploy_live_ready else R.string.deploy_live_not_ready)
         view.findViewById<TextView>(R.id.prepare_operator).text = fragment.getString(R.string.deploy_live_preparer, s.account?.username ?: "—")
         view.findViewById<TextView>(R.id.prepare_app).text = context?.review?.comparison?.proposed?.let { "${it.packageName} · ${it.versionName} (${it.versionCode})\n${it.sha256}" }.orEmpty()
@@ -157,11 +166,20 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
             ?: context?.draft()?.approvalId?.let { fragment.getString(R.string.deploy_live_approval, it) }.orEmpty()
         view.findViewById<TextView>(R.id.prepare_runner).text = context?.runnerId?.let { fragment.getString(R.string.deploy_live_bound_runner, it) } ?: fragment.getString(R.string.deploy_live_no_runner)
         view.findViewById<TextInputLayout>(R.id.prepare_runner_input).apply { endIconMode = TextInputLayout.END_ICON_NONE; isEnabled = false }
-        view.findViewById<MaterialCheckBox>(R.id.prepare_ack).apply { isChecked = s.acknowledged; isEnabled = s.editable && ready && s.operator }
-        view.findViewById<View>(R.id.prepare_run).isEnabled = s.editable && ready && s.operator && s.acknowledged
+        view.findViewById<MaterialCheckBox>(R.id.prepare_ack).apply { isChecked = s.acknowledged; isEnabled = s.editable && ready && s.approver }
+        view.findViewById<View>(R.id.prepare_run).isEnabled = s.editable && ready && s.approver && s.acknowledged
         view.findViewById<TextView>(R.id.prepare_consumed).setText(R.string.flow_job_prepared_body)
     }
+    private fun rollbackSummary(s:DeploymentState):String {
+        val target=s.target;val catalog=s.snapshot?.catalog
+        val current=target?.let { s.snapshot?.devices?.get(it.deviceId)?.currentId }?.let { id->s.snapshot?.history?.deployments?.find { it.id==id } }
+        return fragment.getString(R.string.dev_rollback_context,target?.let { t->catalog?.devices?.find { it.id==t.deviceId }?.let { "${it.name} · ${it.serial}" } } ?: "—",
+            s.targetRequest?.let { r->catalog?.environments?.find { it.id==r.environmentId }?.name } ?: "—",
+            current?.let { DeploymentText.job(s,it) } ?: "—",target?.let { DeploymentText.job(s,it) } ?: "—",s.approvers.joinToString { DeploymentText.name(s,it) },s.reason)
+    }
     private fun renderRollback(view: View, s: DeploymentState) {
+        view.findViewById<TextView>(R.id.rollback_review_context).text=rollbackSummary(s)
+        view.findViewById<TextView>(R.id.rollback_submit).setText(R.string.dev_rollback_create)
         val current = s.target?.let { s.snapshot?.devices?.get(it.deviceId)?.currentId }?.let { id -> s.snapshot?.history?.deployments?.find { it.id == id } }
         view.findViewById<TextView>(R.id.rollback_current).text = current?.let { fragment.getString(R.string.deploy_live_current, DeploymentText.job(s, it) + "\n" + it.id) } ?: fragment.getString(R.string.deploy_live_no_current)
         view.findViewById<TextView>(R.id.rollback_target).text = s.target?.let { fragment.getString(R.string.deploy_live_target, DeploymentText.job(s, it) + "\n" + it.id) } ?: fragment.getString(R.string.deploy_live_no_target)
@@ -181,14 +199,17 @@ class LiveDeploymentController(private val fragment: Fragment, private val route
             job.runnerId, DeploymentText.name(s, job.preparedBy), DeploymentText.time(job.preparedAt), DeploymentText.time(job.startedAt), DeploymentText.time(job.finishedAt),
             job.installedHash ?: "—", job.observedVersion ?: "—", job.reason ?: "—")
         view.findViewById<TextView>(R.id.deploy_run_notice).setText(when {
+            job.status == "PREPARED" && !RoleMigrationPolicy.bridgeRunAvailable -> R.string.backend_bridge_pending
+            job.status == "SUCCEEDED" -> R.string.p6_deploy_success
+            job.status == "FAILED" -> R.string.p6_deploy_failed
             job.status == "UNKNOWN" -> R.string.deploy_live_unknown
             job.status == "STARTED" -> R.string.deploy_live_waiting
             s.runAttempted && job.status == "PREPARED" -> R.string.deploy_live_run_uncertain
             else -> R.string.deploy_live_run_explanation
         })
         view.findViewById<View>(R.id.deploy_run).apply {
-            isVisible = job.status == "PREPARED" && s.operator && job.preparedBy == s.account?.id
-            isEnabled = s.editable && !s.runAttempted && s.snapshot?.catalog?.frozen == false
+            isVisible = job.status == "PREPARED" && s.approver && job.preparedBy == s.account?.id
+            isEnabled = RoleMigrationPolicy.bridgeRunAvailable && s.editable && !s.runAttempted && s.snapshot?.catalog?.frozen == false
         }
         view.findViewById<View>(R.id.deploy_check).apply { isVisible = job.status in setOf("PREPARED", "STARTED", "UNKNOWN"); isEnabled = !s.busy }
         view.findViewById<View>(R.id.deploy_rollback).isVisible = s.developer && s.snapshot?.rollbackTargets(job.deviceId)?.any { it.id == job.id } == true

@@ -29,7 +29,6 @@
                 <com.google.android.material.button.MaterialButton android:id="@+id/live_quota_card" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/quota_live_choose_card"/>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                     <com.google.android.material.button.MaterialButton android:id="@+id/live_quota_history" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/quota_live_ledger"/>
-                    <com.google.android.material.button.MaterialButton android:id="@+id/live_quota_create" style="@style/Widget.ReleasePass.Button.Primary" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/quota_live_create"/>
                 </LinearLayout>
                 <LinearLayout android:id="@+id/live_quota_filter_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                     <com.google.android.material.button.MaterialButton android:id="@+id/live_quota_type_filter" style="@style/Widget.ReleasePass.Button.Secondary" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/quota_live_type"/>

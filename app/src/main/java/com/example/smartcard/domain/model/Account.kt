@@ -1,5 +1,6 @@
 package com.example.smartcard.domain.model
 
+/** Legacy OPERATOR/AUDITOR values can still be decoded from old local data; neither grants mobile actions. */
 enum class ProjectRole { DEVELOPER, APPROVER, OPERATOR, AUDITOR }
 data class Membership(val projectId: String, val projectName: String, val role: ProjectRole)
 data class Account(val id: String, val username: String, val active: Boolean, val isAdmin: Boolean, val memberships: List<Membership>) {

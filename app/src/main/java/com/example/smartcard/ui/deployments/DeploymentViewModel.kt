@@ -14,7 +14,7 @@ data class DeploymentState(val scope: ProjectScope? = null, val account: Account
     val query: String = "", val status: String? = null, val device: String? = null, val kind: String? = null,
     val pending: PendingDeployment? = null, val runAttempted: Boolean = false, val saved: DeploymentSaved? = null) {
     val developer get() = scope?.let { account?.hasRole(it.projectId, ProjectRole.DEVELOPER) } == true
-    val operator get() = scope?.let { account?.hasRole(it.projectId, ProjectRole.OPERATOR) } == true
+    val approver get() = scope?.let { account?.let { actor -> RoleMigrationPolicy.canDeploy(actor, it.projectId) } } == true
     val editable get() = !loading && !busy && !conflict && snapshot != null && pending == null
     val target get() = snapshot?.history?.deployments?.find { it.id == targetId }
     val targetRequest get() = target?.let { snapshot?.request(it) }
@@ -25,16 +25,17 @@ data class DeploymentState(val scope: ProjectScope? = null, val account: Account
 
 class DeploymentViewModel(private val route: String, private val requestId: String?, private val deploymentId: String?, private val deviceId: String?,
     auth: AuthRepository, projects: ProjectRepository, private val repository: DeploymentRepository, private val operations: DeploymentOperations,
-    private val runner: DeploymentRunner, private val connections: ConnectionRepository) : ViewModel() {
+    private val runner: DeploymentRunner, private val connections: ConnectionRepository, suppliedScope: CoroutineScope? = null) : ViewModel() {
+    private val work = suppliedScope ?: viewModelScope
     private val mutable = MutableStateFlow(DeploymentState())
     val state = combine(mutable, operations.state, operations.runs) { value, pending, runs -> value.copy(
         pending = pending?.takeIf { it.mutation.scope.sessionGeneration == value.scope?.sessionGeneration }, runAttempted = value.job?.let { RunAttempt(value.scope!!, it.id) in runs } == true)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, DeploymentState())
+    }.stateIn(work, SharingStarted.Eagerly, DeploymentState())
     private var load: Job? = null
     private var mutation: Job? = null
     private var poll: Job? = null
     private var active = false
-    init { viewModelScope.launch {
+    init { work.launch {
         combine(auth.state, projects.state) { account, project ->
             val session = account.session; val selected = project.selected
             if (session != null && selected != null && project.generation == session.generation && session.account.canRead(selected.id))
@@ -66,7 +67,7 @@ class DeploymentViewModel(private val route: String, private val requestId: Stri
         if (s.busy) return
         load?.cancel(); poll?.cancel()
         mutable.update { it.copy(loading = true, error = null, conflict = false, acknowledged = false, context = null, job = null) }
-        load = viewModelScope.launch {
+        load = work.launch {
             try {
                 val context = if (route == "prepare") repository.context(scope, requestId ?: throw LoadError(AppFailure("NOT_FOUND", 404))).data() else null
                 val snapshot = context?.snapshot ?: repository.snapshot(scope).data()
@@ -86,7 +87,8 @@ class DeploymentViewModel(private val route: String, private val requestId: Stri
     }
     fun prepareDraft(): Pair<ProjectScope, PrepareDraft>? {
         val s = state.value
-        if (!s.editable || !s.operator || !s.acknowledged) return invalid("DEPLOYMENT_CONFIRM_REQUIRED")
+        if (!s.editable || !s.approver || !s.acknowledged) return invalid("DEPLOYMENT_CONFIRM_REQUIRED")
+        if (s.context?.request?.let { DeploymentRules.canPrepare(it, s.account!!) } != true) return invalid("SELF_DEPLOY_FORBIDDEN")
         val draft = s.context?.draft() ?: return invalid("DEPLOYMENT_NOT_READY")
         return s.scope!! to draft
     }
@@ -101,7 +103,16 @@ class DeploymentViewModel(private val route: String, private val requestId: Stri
     }
     private fun <T> invalid(code: String): T? { mutable.update { it.copy(error = AppFailure(code)) }; return null }
     fun prepare(expected: Pair<ProjectScope, PrepareDraft>) { if (prepareDraft() == expected) mutate { operations.start(DeploymentMutation.Prepare(expected.first, expected.second)) } }
-    fun rollback(expected: Pair<ProjectScope, RollbackDraft>) { if (rollbackDraft() == expected) mutate { operations.start(DeploymentMutation.Rollback(expected.first, expected.second)) } }
+    fun rollbackConfirmation(): RollbackConfirmation? {
+        val (scope,draft)=rollbackDraft() ?: return null
+        val s=state.value;val target=s.target ?: return null
+        val currentId=s.snapshot?.devices?.get(target.deviceId)?.currentId ?: return null
+        val current=s.snapshot.history.deployments.find { it.id==currentId } ?: return null
+        return RollbackConfirmation(scope,draft,target,current,s.required)
+    }
+    fun rollback(expected: RollbackConfirmation) {
+        if(rollbackConfirmation()==expected)mutate { operations.start(DeploymentMutation.Rollback(expected.scope,expected.draft,baselineId=expected.current.id)) }
+    }
     fun resume(key: String) {
         val s = state.value; val pending = s.pending ?: return
         if (s.busy || pending.inFlight || pending.mutation.scope != s.scope || pending.mutation.key != key) return
@@ -110,19 +121,21 @@ class DeploymentViewModel(private val route: String, private val requestId: Stri
     private fun mutate(call: suspend () -> AppResult<DeploymentSaved>) {
         val scope = mutable.value.scope ?: return
         mutable.update { it.copy(busy = true, error = null) }
-        mutation = viewModelScope.launch { when (val result = call()) {
+        mutation = work.launch { when (val result = call()) {
             is AppResult.Success -> update(scope) { it.copy(busy = false, saved = result.value) }
             is AppResult.Failure -> update(scope) { it.copy(busy = false, error = result.error, conflict = result.error.status == 409) }
         } }
     }
     fun run(expectedScope: ProjectScope, expectedJob: Deployment) {
         val s = state.value; val job = s.job ?: return
+        if (!RoleMigrationPolicy.bridgeRunAvailable) { mutable.update { it.copy(error = AppFailure("BRIDGE_ROLE_CONTRACT_PENDING")) }; return }
+        if (s.snapshot?.request(job)?.let { DeploymentRules.canPrepare(it, s.account!!) } != true) return
         if (s.scope != expectedScope || job != expectedJob || !s.editable || s.runAttempted || !DeploymentRules.canRun(job, s.account!!, s.scope.projectId, s.snapshot!!.catalog.frozen)) return
         when (val configured = connections.configure(s.scope) { url, pairing -> runner.configure(s.scope, url, pairing) }) {
             is AppResult.Failure -> { mutable.update { it.copy(error = configured.error) }; return }; else -> Unit
         }
         mutable.update { it.copy(busy = true, error = null) }; poll?.cancel()
-        mutation = viewModelScope.launch {
+        mutation = work.launch {
             val result = operations.run(s.scope, job, s.account)
             update(s.scope) { it.copy(busy = false, error = (result as? AppResult.Failure)?.error, conflict = (result as? AppResult.Failure)?.error?.status == 409) }
             checkResult()
@@ -133,7 +146,7 @@ class DeploymentViewModel(private val route: String, private val requestId: Stri
         val s = mutable.value; val scope = s.scope ?: return; val job = s.job ?: return
         if (s.busy) return
         load?.cancel()
-        load = viewModelScope.launch {
+        load = work.launch {
             when (val result = repository.detail(scope, job.id)) {
                 is AppResult.Success -> update(scope) { it.copy(job = result.value, error = if (result.value.status != "PREPARED") null else it.error) }
                 is AppResult.Failure -> update(scope) { it.copy(error = result.error) }
@@ -146,7 +159,7 @@ class DeploymentViewModel(private val route: String, private val requestId: Stri
         val s = mutable.value
         val attempted = s.job?.let { RunAttempt(s.scope!!, it.id) in operations.runs.value } == true
         if (active && route == "deployment_detail" && !s.busy && (s.job?.status == "STARTED" || s.job?.status == "PREPARED" && attempted))
-            poll = viewModelScope.launch { delay(3000); checkResult() }
+            poll = work.launch { delay(3000); checkResult() }
     }
     fun consumeSaved() { mutable.update { it.copy(saved = null) } }
     private fun update(scope: ProjectScope, transform: (DeploymentState) -> DeploymentState) { mutable.update { if (it.scope == scope) transform(it) else it } }

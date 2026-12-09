@@ -8,10 +8,26 @@ object LiveUiText {
     fun error(context: Context, failure: AppFailure): String {
         if (failure.code == "PIN_INVALID" && failure.pinRetries != null) return context.getString(R.string.native_pin_retries, failure.pinRetries)
         return context.getString(when {
+        failure.code == "BRIDGE_ROLE_CONTRACT_PENDING" -> R.string.backend_bridge_pending
+        failure.code == "SELF_DEPLOY_FORBIDDEN" -> R.string.backend_self_deploy
+        failure.code == "PREPARER_MISMATCH" -> R.string.backend_preparer_mismatch
+        failure.code == "PASSWORD_INVALID" -> R.string.backend_password_invalid
+        failure.code == "PASSWORD_FORMAT_INVALID" -> R.string.backend_password_format
+        failure.code == "PASSWORD_CONFIRMATION_MISMATCH" -> R.string.backend_password_mismatch
+        failure.code == "ARTIFACT_IN_USE" -> R.string.backend_artifact_in_use
+        failure.code == "ARTIFACT_ARCHIVED" -> R.string.backend_artifact_archived
+        failure.code == "ROLLBACK_REVIEW_REQUIRED" -> R.string.dev_rollback_review_missing
+        failure.code == "REQUEST_REVIEW_CHANGED" -> R.string.dev_review_changed
         failure.code == "CONNECTION_SETUP_REQUIRED" -> R.string.connection_setup_required
         failure.code == "SIGN_OUT_TO_CHANGE_SERVER" -> R.string.connection_server_locked
         failure.code == "BRIDGE_URL_INVALID" -> R.string.connection_bridge_invalid
         failure.code == "SETTINGS_SAVE_FAILED" -> R.string.connection_save_failed
+        failure.code == "PIN_NEW_FORMAT_INVALID" -> R.string.pin_new_format
+        failure.code == "ADMIN_WEB_REQUIRED" -> R.string.mobile_admin_recovery
+        failure.code == "PROFILE_ADMIN_REQUIRED" -> R.string.profile_admin_required
+        failure.code == "RECEIPT_STORAGE_FULL" -> R.string.p6_storage_full
+        failure.code == "RECEIPTS_CHANGED" -> R.string.p6_receipts_changed
+        failure.code == "CARD_PROJECT_REQUIRED" -> R.string.p6_project_required
         failure.code == "PROFILE_INVALID" -> R.string.native_profile_invalid
         failure.code == "DECISION_RECEIPT_NOT_FOUND" -> R.string.native_receipt_missing
         failure.code == "CARD_OWNER_MISMATCH" -> R.string.native_card_mismatch
@@ -76,13 +92,12 @@ object LiveUiText {
     })
     }
     fun roles(context: Context, account: Account, projectId: String): String {
-        val roles = account.roles(projectId).map { role -> context.getString(when (role) {
+        val roles = MobileAccess.roles(account, projectId).map { role -> context.getString(when (role) {
             ProjectRole.DEVELOPER -> R.string.flow_role_developer
             ProjectRole.APPROVER -> R.string.flow_role_approver
             ProjectRole.OPERATOR -> R.string.flow_role_operator
             ProjectRole.AUDITOR -> R.string.flow_role_auditor
         }) }.toMutableList()
-        if (account.isAdmin) roles.add(context.getString(R.string.live_admin))
         return roles.ifEmpty { listOf(context.getString(R.string.live_read_only)) }.joinToString(" · ")
     }
 }

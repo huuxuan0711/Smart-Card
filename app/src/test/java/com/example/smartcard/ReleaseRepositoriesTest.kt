@@ -44,7 +44,7 @@ class ReleaseRepositoriesTest {
             val fresh = sessions.establish(sessions.beginAttempt(), "admin", "https://example.com", Account("admin", "admin", true, true, emptyList()), 2000)!!
             projects.state.value = ProjectState(fresh.generation, selected = Project("p1", "One"))
             val denied = access.execute(ProjectScope(fresh.generation, "p1"), ProjectRole.DEVELOPER) { error("must not call API") }
-            assertEquals("FORBIDDEN", (denied as AppResult.Failure).error.code)
+            assertEquals("SCOPE_CHANGED", (denied as AppResult.Failure).error.code)
         }
     }
     @Test fun actionsRequireOwnershipAssignedRoleAndKnownStatuses() {
@@ -58,6 +58,39 @@ class ReleaseRepositoriesTest {
         assertTrue(ReleaseActions.rejectable(row().copy(status = "PENDING_APPROVAL"), approver))
         assertFalse(ReleaseActions.rejectable(row().copy(status = "PENDING_APPROVAL", requesterId = "reviewer"), approver))
         assertFalse(ReleaseActions.rejectable(row().copy(status = "APPROVED"), approver))
+    }
+    @Test fun crossProjectActionsAreRejectedBeforeAnyMutation() = runBlocking {
+        fixture { sessions,projects,scope ->
+            var writes=0
+            val api=object:FakeApi(){
+                override suspend fun detail(server:String,token:String,id:String)=row().copy(projectId="p2")
+                override suspend fun act(server:String,token:String,id:String,revision:Int,action:String,reason:String?,key:String):ReleaseRequest{writes++;return row()}
+            }
+            val result=DefaultReleaseRepository(api,ProjectAccess(sessions,projects)).act(scope,"r",1,"submit",null,"key")
+            assertEquals("FORBIDDEN",(result as AppResult.Failure).error.code);assertEquals(0,writes)
+        }
+    }
+    @Test fun staleRevisionCannotBeSubmittedWithANewIntent() = runBlocking {
+        fixture { sessions,projects,scope ->
+            var writes=0
+            val api=object:FakeApi(){
+                override suspend fun detail(server:String,token:String,id:String)=row().copy(revision=2)
+                override suspend fun act(server:String,token:String,id:String,revision:Int,action:String,reason:String?,key:String):ReleaseRequest{writes++;return row()}
+            }
+            val result=DefaultReleaseRepository(api,ProjectAccess(sessions,projects)).act(scope,"r",1,"submit",null,"key")
+            assertEquals("VERSION_CONFLICT",(result as AppResult.Failure).error.code);assertEquals(0,writes)
+        }
+    }
+    @Test fun exactReplayCanResolveAnAlreadySubmittedRequest() = runBlocking {
+        fixture { sessions,projects,scope ->
+            var observedKey=""
+            val api=object:FakeApi(){
+                override suspend fun detail(server:String,token:String,id:String)=row().copy(status="PENDING_APPROVAL")
+                override suspend fun act(server:String,token:String,id:String,revision:Int,action:String,reason:String?,key:String):ReleaseRequest{observedKey=key;return row().copy(status="PENDING_APPROVAL")}
+            }
+            val result=DefaultReleaseRepository(api,ProjectAccess(sessions,projects)).replayAct(scope,"r",1,"submit",null,"original-key")
+            assertTrue(result is AppResult.Success);assertEquals("original-key",observedKey)
+        }
     }
     private suspend fun fixture(block: suspend (SessionStore, Projects, ProjectScope) -> Unit) {
         val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)

@@ -8,8 +8,9 @@ import com.example.smartcard.domain.repository.QuotaRepository
 
 class DefaultQuotaRepository(private val api: QuotaApi, private val access: AccountAccess, private val clock: EpochClock) : QuotaRepository {
     private suspend fun card(lease: SessionStore.Lease, id: String, admin: Boolean): RegisteredCard {
-        return api.directory(lease.serverUrl, lease.token, false).cards.find { it.id == id && (admin || it.ownerId == lease.account.id) }
-            ?: throw ApiFailure(AppFailure("FORBIDDEN", 403))
+        return api.card(lease.serverUrl, lease.token, id).also {
+            if (it.id != id || !admin && it.ownerId != lease.account.id) throw ApiFailure(AppFailure("FORBIDDEN", 403))
+        }
     }
     override suspend fun directory(scope: AccountScope, admin: Boolean) = access.execute(scope, admin) { lease ->
         api.directory(lease.serverUrl, lease.token, admin).let { it.copy(cards = it.cards.filter { row -> admin || row.ownerId == lease.account.id }) }

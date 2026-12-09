@@ -16,6 +16,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.smartcard.*
 import com.example.smartcard.domain.model.*
 import com.example.smartcard.ui.common.LiveUiText
+import com.example.smartcard.ui.common.AppDialogs
+import com.example.smartcard.ui.common.ActionSheet
+import com.example.smartcard.ui.releases.ReleaseRow
 import com.example.smartcard.ui.common.AppGuides
 import com.example.smartcard.ui.common.GuideTopic
 import com.example.smartcard.ui.releases.ReleaseRowAdapter
@@ -27,12 +30,11 @@ import kotlinx.coroutines.flow.combine
 
 class LiveAccountController(private val fragment:Fragment,private val route:String) {
     companion object {
-        val routes=setOf("admin","members","admin_cards","card_detail","enrollment","policy","release_control","audit","profile","photo","change_pin","receipts","receipt_detail","archives","recovery")
-        val accountRoutes=setOf("admin","admin_cards","card_detail","enrollment","audit","profile","photo","receipts","receipt_detail","archives","recovery")
+        val routes=setOf("profile","photo","change_pin","receipts","receipt_detail","archives","recovery")
+        val accountRoutes=setOf("profile","photo","receipts","receipt_detail","archives","recovery")
     }
     private val host get()=fragment.requireActivity() as MainActivity
     private val container get()=(host.application as ReleasePassApplication).container
-    private val editor=AdminEditor(fragment)
     private var model:AccountFeatureViewModel?=null
     private var bitmap:Bitmap?=null
     private var displayedPhoto:ByteArray?=null
@@ -74,14 +76,14 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
         var resumed=false
         fragment.viewLifecycleOwner.lifecycle.addObserver(object:DefaultLifecycleObserver {
             override fun onResume(owner:LifecycleOwner){if(resumed&&route !in setOf("profile","photo","change_pin"))vm.refresh();resumed=true}
-            override fun onStop(owner:LifecycleOwner){editor.close();for(id in listOf(R.id.pin_old,R.id.pin_new,R.id.pin_confirm))view.findViewById<TextInputEditText>(id)?.text?.clear()}
+            override fun onStop(owner:LifecycleOwner){for(id in listOf(R.id.pin_old,R.id.pin_new,R.id.pin_confirm))view.findViewById<TextInputEditText>(id)?.text?.clear()}
             override fun onDestroy(owner:LifecycleOwner){view.findViewById<RecyclerView>(R.id.account_list)?.adapter=null;view.findViewById<ImageView>(R.id.account_photo_image)?.setImageDrawable(null);bitmap?.recycle();bitmap=null;displayedPhoto=null}
         })
-        fragment.viewLifecycleOwner.lifecycleScope.launch { fragment.viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED){combine(vm.state,container.recoveryJournal.state){s,records->s to records.any { it.owner==container.recoveryNetwork.owner() }}.collect { (s,pendingRecovery)->
+        fragment.viewLifecycleOwner.lifecycleScope.launch { fragment.viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED){combine(vm.state,container.recoveryJournal.state,container.bridge.state){s,records,card->Triple(s,records.any { it.owner==container.recoveryNetwork.owner() },card)}.collect { (s,pendingRecovery,bridge)->
             view.findViewById<View>(R.id.account_loading).isVisible=s.loading||s.busy
             view.findViewById<TextView>(R.id.account_error).apply { isVisible=s.error!=null;text=s.error?.let{if(s.conflict)fragment.getString(R.string.deploy_live_conflict)else LiveUiText.error(context,it)}.orEmpty() }
             view.findViewById<View>(R.id.account_refresh).isEnabled=!s.loading&&!s.busy
-            view.findViewById<View>(R.id.account_retry).apply { isVisible=s.uncertain&&route in setOf("profile","photo","policy","release_control");isEnabled=!s.busy }
+            view.findViewById<View>(R.id.account_retry).apply { isVisible=s.uncertain&&route in setOf("profile","photo");isEnabled=!s.busy }
             view.findViewById<View>(R.id.account_recovery).apply { isVisible=pendingRecovery||s.uncertain||s.error?.code in setOf("RECOVERY_REQUIRED","RECOVERY_STORAGE_UNAVAILABLE","PIN_CHANGE_PENDING");isEnabled=!s.busy }
             view.findViewById<TextView>(R.id.account_message).apply { isVisible=s.message!=null;setText(if(s.message=="pin_changed")R.string.account_pin_changed else R.string.account_saved) }
             when(route) {
@@ -93,7 +95,7 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
                     val finalRows=rows
                     adapter?.submitList(finalRows)
                     view.findViewById<View>(R.id.account_empty).isVisible=!s.loading&&s.error==null&&finalRows.isEmpty()
-                    view.findViewById<TextView>(R.id.account_summary).text=when {route in setOf("receipts","receipt_detail","archives")->fragment.getString(R.string.account_receipts_backend);s.projectId==null&&route in setOf("admin","members","policy","release_control")->fragment.getString(R.string.account_admin_project_required);else->s.account?.username.orEmpty()}
+                    view.findViewById<TextView>(R.id.account_summary).text=if(route in setOf("receipts","receipt_detail","archives"))fragment.getString(R.string.account_receipts_backend)else s.account?.username.orEmpty()
                     view.findViewById<View>(R.id.account_more).apply { isVisible=s.nextOffset!=null;isEnabled=!s.busy&&!s.loading;setOnClickListener { vm.more() } }
                 }
             }
@@ -102,11 +104,6 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
     private fun onRow(id:String,vm:AccountFeatureViewModel) {
         val s=vm.state.value
         when {
-            id.startsWith("tool:")->com.example.smartcard.ui.backend.LiveBackendToolsController.open(host,BackendTool.valueOf(id.substringAfter(':')),fragment.arguments?.getString("card_id"))
-            id.startsWith("route:")->{val route=id.substringAfter(':');if(s.projectId==null&&route in setOf("members","policy","release_control"))open("projects")else open(route)}
-            id.startsWith("card:")->open("card_detail","card_id",id.substringAfter(':'))
-            id.startsWith("action:")->if(s.editable)editor.open(AdminAction.valueOf(id.substringAfter(':')),s,fragment.arguments?.getString("card_id"),null){vm.command(s,it)}
-            id.startsWith("user:")->if(s.editable)editor.open(AdminAction.USER_STATE,s,null,id.substringAfter(':')){vm.command(s,it)}
             id.startsWith("receipt:")->s.receipts.find { it.id==id.substringAfter(':') }?.let { receipt->
                 val body=AccountRows.receiptBody(fragment.requireContext(),receipt)
                 MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(receipt.id).setMessage(body).setNegativeButton(R.string.picker_cancel,null)
@@ -121,7 +118,7 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
         val inputs=listOf(R.string.account_name,R.string.account_email,R.string.account_department,R.string.account_job_title).map { title->
             val field=fragment.layoutInflater.inflate(R.layout.item_account_field,group,false) as TextInputLayout;field.setHint(title);group.addView(field);(field.editText as TextInputEditText).apply { id=View.generateViewId();filters=arrayOf(android.text.InputFilter.LengthFilter(if(title==R.string.account_email)254 else 128)) }
         }
-        inputs.forEach { field->field.doAfterTextChanged { if(inputs.all { it.isEnabled })vm.draft(inputs[0].text.toString(),inputs[1].text.toString(),inputs[2].text.toString(),inputs[3].text.toString()) } }
+        inputs.forEach { field->field.doAfterTextChanged { if(inputs[1].isEnabled)vm.draft(inputs[0].text.toString(),inputs[1].text.toString(),inputs[2].text.toString(),inputs[3].text.toString()) } }
         view.findViewById<View>(R.id.account_profile_save).setOnClickListener {
             MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(R.string.account_save_profile).setMessage(R.string.account_profile_confirm)
                 .setNegativeButton(R.string.picker_cancel,null).setPositiveButton(R.string.picker_apply){_,_->vm.save()}.showForView(fragment)
@@ -134,14 +131,14 @@ class LiveAccountController(private val fragment:Fragment,private val route:Stri
         inputs.forEach { it.isEnabled=false }
         val draft=s.draft
         if(draft!=null)inputs.zip(listOf(draft.name,draft.email,draft.department,draft.title)).forEach { (field,value)->if(field.text.toString()!=value)field.setText(value) }
-        inputs.forEach { it.isEnabled=s.editable&&draft!=null }
+        inputs.forEachIndexed { index, input -> input.isEnabled=index==1&&s.editable&&draft!=null }
         view.findViewById<View>(R.id.account_profile_save).isEnabled=s.editable&&draft!=null
     }
     private fun renderPhoto(view:View,s:AccountFeatureState) {
         val bytes=s.selectedPhoto ?: s.photo
         if(bytes!==displayedPhoto){val old=bitmap;bitmap=bytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)};view.findViewById<ImageView>(R.id.account_photo_image).setImageBitmap(bitmap);old?.recycle();displayedPhoto=bytes}
         view.findViewById<TextView>(R.id.account_photo_metadata).text=fragment.getString(R.string.account_photo_metadata,s.profile?.photoHash ?: "—")
-        view.findViewById<View>(R.id.account_photo_choose).isEnabled=s.editable
-        view.findViewById<View>(R.id.account_photo_upload).isEnabled=s.editable&&s.selectedPhoto!=null
+        view.findViewById<View>(R.id.account_photo_choose).isVisible=false
+        view.findViewById<View>(R.id.account_photo_upload).isVisible=false
     }
 }

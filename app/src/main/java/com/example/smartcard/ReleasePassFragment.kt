@@ -17,7 +17,8 @@ import com.example.smartcard.ui.workspace.LiveWorkspaceBinding
 /** Both flavors inflate and bind exactly the same screens and ViewModels. */
 abstract class ReleasePassFragment(private val destination: String) : Fragment() {
     private val tools = if (destination == "backend_tools") LiveBackendToolsController(this, destination) else null
-    private val account = if (tools == null && destination in LiveAccountController.routes && destination !in LiveApprovalController.routes) LiveAccountController(this, destination) else null
+    private val receipts = if (destination in setOf("receipts", "archives")) com.example.smartcard.ui.receipts.LiveReceiptController(this, destination) else null
+    private val account = if (tools == null && receipts == null && destination in LiveAccountController.routes && destination !in LiveApprovalController.routes) LiveAccountController(this, destination) else null
     private val deployment = if (destination in LiveDeploymentController.routes) LiveDeploymentController(this, destination) else null
     private val quota = if (destination in LiveQuotaController.routes) LiveQuotaController(this, destination) else null
     private val approval = if (destination in LiveApprovalController.routes) LiveApprovalController(this, destination) else null
@@ -29,13 +30,14 @@ abstract class ReleasePassFragment(private val destination: String) : Fragment()
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         when {
+            receipts != null -> receipts.bind(view)
             tools != null -> tools.bind(view)
             account != null -> account.bind(view)
             deployment != null -> deployment.bind(view)
             quota != null -> quota.bind(view)
             approval != null -> approval.bind(view)
             release != null -> release.bind(view)
-            destination in setOf("home", "more") -> LiveWorkspaceBinding.bind(this, view)
+            destination in setOf("home", "more", "work", "project_overview", "card_hub") -> LiveWorkspaceBinding.bind(this, view, destination)
         }
     }
 

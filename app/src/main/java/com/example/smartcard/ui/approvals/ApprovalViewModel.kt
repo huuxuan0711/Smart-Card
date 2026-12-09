@@ -14,26 +14,37 @@ data class ApprovalState(val scope: ProjectScope? = null, val account: Account? 
     val verification: ReleaseVerification? = null, val cards: List<RegisteredCard> = emptyList(), val cardId: String? = null,
     val acknowledged: Boolean = false, val consent: Boolean = false, val challenge: DecisionChallenge? = null,
     val creationUnknown: Boolean = false, val attempted: Boolean = false, val uncertain: Boolean = false,
-    val recorded: RecordedDecision? = null, val expired: Boolean = false, val bridge: BridgeStatus = BridgeStatus(),
+    val recorded: RecordedDecision? = null, val progressConfirmed: Boolean = false, val expired: Boolean = false, val bridge: BridgeStatus = BridgeStatus(),
     val revocationReason: String = "",
     val nativeCard: NativeCardSnapshot? = null, val nativeGrants: List<NativeQuotaGrant> = emptyList(),
-    val enrollment: NativeEnrollment? = null, val enrollmentUsers: List<ManagedUser> = emptyList(), val message: String? = null,
-    val nativePhoto: NativeCardPhoto? = null)
+    val message: String? = null,
+    val nativePhoto: NativeCardPhoto? = null, val presentationVersion: Int = 0)
 
 /** Signing is an explicit state machine. PIN/pairing never enter StateFlow or saved state. */
 class ApprovalViewModel(private val route: String, private val requestId: String?, private val revokeId: String?,
     private val auth: AuthRepository, private val projects: ProjectRepository, private val approvals: ApprovalRepository,
     private val bridge: CardBridgeRepository, private val reviews: ComparisonReviews, private val pending: PendingDecisions, private val clock: EpochClock,
-    private val photos: com.example.smartcard.data.local.ProfilePhotos? = null) : ViewModel() {
+    private val photos: com.example.smartcard.data.local.ProfilePhotos? = null, suppliedScope: CoroutineScope? = null) : ViewModel() {
+    private val workScope = suppliedScope ?: viewModelScope
     private val mutable = MutableStateFlow(ApprovalState())
     val state = combine(mutable, bridge.state) { ui, connection -> ui.copy(bridge = connection) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ApprovalState())
+        .stateIn(workScope, SharingStarted.Eagerly, ApprovalState())
     private var operation: Job? = null
     private var expiry: Job? = null
     private var creationKey: String? = null
     private var creationBody: Pair<ApprovalReview, RegisteredCard>? = null
     init {
-        viewModelScope.launch { pending.reconciled.collect { resolved ->
+        workScope.launch { bridge.state.collect { connection ->
+            val before = mutable.value.bridge
+            val changed = before.cardId != connection.cardId || before.ownerId != connection.ownerId || before.connectionEpoch != connection.connectionEpoch
+            mutable.update { it.copy(bridge = connection,
+                consent = if (changed || !connection.authenticated) false else it.consent,
+                nativeCard = if (changed || !connection.authenticated) null else it.nativeCard,
+                nativePhoto = if (changed || !connection.authenticated) null else it.nativePhoto,
+                nativeGrants = if (changed || !connection.authenticated) emptyList() else it.nativeGrants) }
+        } }
+
+        workScope.launch { pending.reconciled.collect { resolved ->
             val current=mutable.value;val scope=current.scope;val challenge=current.challenge
             if(scope!=null&&challenge!=null&&(scope.sessionGeneration to challenge.id) in resolved) {
                 operation?.cancel();expiry?.cancel();creationKey=null;creationBody=null
@@ -41,14 +52,14 @@ class ApprovalViewModel(private val route: String, private val requestId: String
                 mutable.update { it.copy(busy=false,loading=false,challenge=null,attempted=false,uncertain=false,consent=false,acknowledged=false,expired=false,error=AppFailure("QUOTA_SPEND_RECONCILED")) }
             }
         } }
-        viewModelScope.launch { combine(auth.state, projects.state) { auth, project ->
+        workScope.launch { combine(auth.state, projects.state) { auth, project ->
             val session = auth.session; val selected = project.selected
             if (session != null && selected != null && project.generation == session.generation && session.account.canRead(selected.id))
                 ProjectScope(session.generation, selected.id) to session.account else null
         }.distinctUntilChanged().collect { context ->
             operation?.cancel(); expiry?.cancel(); creationKey = null; creationBody = null
             val previous = context?.let { pending.find(it.first, requestId, revokeId) }?.takeIf { route == "sign" }
-            mutable.value = ApprovalState(scope = context?.first, account = context?.second, loading = context != null,
+            mutable.value = ApprovalState(scope = context?.first, account = context?.second, bridge = bridge.state.value, loading = context != null,
                 challenge = previous, attempted = previous != null, uncertain = previous != null)
             if (context != null) load(restore = previous != null)
         } }
@@ -59,16 +70,16 @@ class ApprovalViewModel(private val route: String, private val requestId: String
         operation?.cancel()
         mutable.update { it.copy(loading = true, error = null, challenge = if (restore) current.challenge else null, consent = false,
             expired = if (restore) current.challenge?.expiresAt?.let { it <= clock.seconds() } == true else false) }
-        operation = viewModelScope.launch {
+        operation = workScope.launch {
             try {
                 when (route) {
                     "verification" -> {
                         val result = approvals.verify(scope, requestId ?: throw ApprovalFailure(AppFailure("NOT_FOUND", 404))).data()
                         update(scope) { it.copy(loading = false, verification = result) }
                     }
-                    "card", "card_auth", "enrollment" -> {
+                    "card", "card_auth" -> {
                         val cards = approvals.cards(scope).data()
-                        update(scope) { it.copy(loading = false, cards = cards, cardId = cards.firstOrNull { it.status == "ACTIVE" }?.id) }
+                        update(scope) { it.copy(loading = false, cards = cards, cardId = (cards.firstOrNull { it.status == "ACTIVE" } ?: cards.firstOrNull())?.id) }
                     }
                     else -> {
                         val review = approvals.review(scope, requestId ?: throw ApprovalFailure(AppFailure("NOT_FOUND", 404))).data()
@@ -82,6 +93,7 @@ class ApprovalViewModel(private val route: String, private val requestId: String
             catch (failure: ApprovalFailure) { update(scope) { it.copy(loading = false, review = null, verification = null, error = failure.failure) } }
         }
     }
+    fun presentationChanged() { mutable.update { it.copy(presentationVersion = it.presentationVersion + 1) } }
     fun reload() {
         val s = mutable.value
         if (s.busy) return
@@ -99,7 +111,12 @@ class ApprovalViewModel(private val route: String, private val requestId: String
         reviews.acknowledge(scope, review, value)
         mutable.update { it.copy(acknowledged = reviews.accepts(scope, review)) }
     }
-    fun consent(value: Boolean) { if (!mutable.value.busy && !mutable.value.attempted) mutable.update { it.copy(consent = value) } }
+    fun consent(value: Boolean) {
+        val s = mutable.value
+        if (!s.busy && !s.attempted && !s.expired && s.challenge != null && SigningCardRules.ready(s.nativeCard, s.challenge) && s.bridge.authenticated &&
+            s.bridge.cardId == s.challenge.cardId && s.bridge.ownerId == s.account?.id)
+            mutable.update { it.copy(consent = value) }
+    }
     fun selectCard(id: String) {
         val s = mutable.value
         if (s.busy || s.challenge != null || s.creationUnknown || s.attempted || s.cards.none { it.id == id && it.status == "ACTIVE" }) return
@@ -117,7 +134,7 @@ class ApprovalViewModel(private val route: String, private val requestId: String
     }
     private fun nativeAction(message: String, refresh: Boolean = true, block: suspend (ProjectScope) -> Unit) {
         val s = mutable.value; val scope = s.scope ?: return
-        if (s.busy || route !in setOf("card", "card_auth", "enrollment")) return
+        if (s.busy || route !in setOf("card", "card_auth")) return
         work(scope) {
             block(scope)
             val snapshot = if (refresh) bridge.snapshot(scope).data() else null
@@ -141,28 +158,6 @@ class ApprovalViewModel(private val route: String, private val requestId: String
         val photo = bridge.photo(scope).data()
         update(scope) { it.copy(nativePhoto = photo) }
     }
-    fun loadEnrollmentUsers() {
-        val s = mutable.value; val scope = s.scope ?: return
-        if (s.busy || s.account?.isAdmin != true) return
-        work(scope) { val users = bridge.enrollmentUsers(scope).data(); update(scope) { it.copy(enrollmentUsers = users) } }
-    }
-    fun consumeEnrollmentUsers() { mutable.update { it.copy(enrollmentUsers = emptyList()) } }
-    fun prepareEnrollment(user: ManagedUser) = nativeAction("enrollment_prepared", refresh = false) { scope ->
-        val enrollment = bridge.prepareEnrollment(scope, user).data()
-        update(scope) { it.copy(enrollment = enrollment) }
-    }
-    fun personalize(profile: NativeCardProfile, pin: String) {
-        val enrollment = mutable.value.enrollment ?: return
-        nativeAction("enrolled", refresh = false) { scope ->
-            bridge.personalize(scope, enrollment, profile, pin).data()
-            update(scope) { it.copy(enrollment = null, nativeCard = null, nativePhoto = null) }
-        }
-    }
-    fun syncRevocation() = nativeAction("control_synced", refresh = false) { scope ->
-        val revoked = bridge.syncRevocation(scope).data()
-        if (!revoked) throw ApprovalFailure(AppFailure("CARD_NOT_REVOKED"))
-        update(scope) { it.copy(nativeCard = null, nativePhoto = null) }
-    }
     fun recoverDecision() {
         val s = mutable.value; val scope = s.scope ?: return; val challenge = s.challenge ?: return
         if (s.busy || !s.attempted || s.recorded != null) return
@@ -178,12 +173,16 @@ class ApprovalViewModel(private val route: String, private val requestId: String
             bridge.verifyPin(scope, pin).data()
             val cards = approvals.cards(scope).data()
             update(scope) { it.copy(cards = cards) }
+            mutable.value.challenge?.takeIf { it.expiresAt > clock.seconds() }?.let { inspectSigningCard(scope, it) }
         }
     }
     fun prepare() {
         val s = mutable.value; val scope = s.scope ?: return; val review = s.review ?: return
         if (s.busy || s.attempted || s.recorded != null || (s.challenge != null && !s.expired)) return
         if (!bridge.state.value.authenticated) { mutable.update { it.copy(error = AppFailure("CARD_SESSION_EXPIRED")) }; return }
+        if (bridge.state.value.cardId != s.cardId || bridge.state.value.ownerId != s.account?.id) {
+            mutable.update { it.copy(error = AppFailure("CARD_OWNER_MISMATCH")) }; return
+        }
         if (revokeId == null && !bridge.state.value.quotaSupported) { mutable.update { it.copy(error = AppFailure("CARD_UPGRADE_REQUIRED")) }; return }
         if (revokeId == null && (!s.acknowledged || !SigningRules.canSign(review, s.account!!))) {
             mutable.update { it.copy(error = AppFailure("COMPARISON_STALE")) }; return
@@ -211,31 +210,66 @@ class ApprovalViewModel(private val route: String, private val requestId: String
                     creationKey = null; creationBody = null
                     update(scope) { it.copy(challenge = challenge, creationUnknown = false, consent = false, expired = challenge.expiresAt <= clock.seconds()) }
                     expiry?.cancel()
-                    expiry = viewModelScope.launch {
+                    expiry = workScope.launch {
                         delay((challenge.expiresAt - clock.seconds()).coerceAtLeast(0) * 1000)
                         update(scope) { if (it.challenge?.id == challenge.id) it.copy(expired = true, consent = false) else it }
                     }
+                    inspectSigningCard(scope, challenge)
                 }
             }
         }
     }
-    fun sign(pin: String) {
+    private suspend fun inspectSigningCard(scope: ProjectScope, challenge: DecisionChallenge) {
+        if (challenge.nativeDescriptorHex == null) return
+        val card = bridge.snapshot(scope).data()
+        update(scope) { it.copy(nativeCard = card) }
+        val error = when {
+            card.cardId != challenge.cardId -> "CARD_OWNER_MISMATCH"
+            card.receiptCount >= card.receiptCapacity -> "RECEIPT_STORAGE_FULL"
+            challenge.action != "REVOKE_APPROVAL" && java.math.BigInteger(card.balance).signum() <= 0 -> "QUOTA_INSUFFICIENT"
+            else -> null
+        }
+        if (error != null) { update(scope) { it.copy(consent = false) }; throw ApprovalFailure(AppFailure(error)) }
+    }
+    fun signingConfirmation(): SigningConfirmation? {
+        val s = mutable.value; val scope = s.scope ?: return null; val challenge = s.challenge ?: return null
+        val connection = bridge.state.value
+        if (s.busy || s.attempted || !s.consent || challenge.expiresAt <= clock.seconds() ||
+            !connection.authenticated || connection.cardId != challenge.cardId || connection.ownerId != s.account?.id || !SigningCardRules.ready(s.nativeCard, challenge)) return null
+        return SigningConfirmation(scope, challenge, connection.connectionEpoch)
+    }
+    fun sign(pin: String, expected: SigningConfirmation? = signingConfirmation()) {
+        if (expected == null || expected != signingConfirmation()) return
         val s = mutable.value; val scope = s.scope ?: return; val challenge = s.challenge ?: return
         if (s.busy || s.attempted || !s.consent || challenge.expiresAt <= clock.seconds()) return
         if (!pin.matches(Regex("[0-9]{6,12}"))) { mutable.update { it.copy(error = AppFailure("PIN_FORMAT_INVALID")) }; return }
         if (!bridge.state.value.authenticated) { mutable.update { it.copy(error = AppFailure("CARD_SESSION_EXPIRED")) }; return }
-        mutable.update { it.copy(busy = true, error = null, attempted = true, uncertain = true, consent = false) }
-        pending.remember(scope, challenge)
-        operation = viewModelScope.launch {
+        work(scope) {
+            val fresh = approvals.review(scope, challenge.requestId).data()
+            val original = s.review ?: throw ApprovalFailure(AppFailure("COMPARISON_STALE"))
+            if (!ApprovalConsent.sameReview(original, fresh) ||
+                (revokeId == null && (!reviews.accepts(scope, fresh) || s.account?.let { SigningRules.canSign(fresh, it) } != true))) {
+                reviews.acknowledge(scope, original, false)
+                update(scope) { it.copy(review = fresh, acknowledged = false, consent = false, challenge = null, error = AppFailure("COMPARISON_STALE")) }
+                return@work
+            }
+            inspectSigningCard(scope, challenge)
+            val connection = bridge.state.value
+            if (mutable.value.scope != scope || connection.connectionEpoch != expected.connectionEpoch || connection.cardId != challenge.cardId ||
+                !connection.authenticated || challenge.expiresAt <= clock.seconds()) {
+                update(scope) { it.copy(consent = false, error = AppFailure("CARD_SESSION_EXPIRED")) }; return@work
+            }
+            update(scope) { it.copy(attempted = true, uncertain = true, consent = false) }
+            pending.remember(scope, challenge)
             when (val result = bridge.sign(scope, challenge, pin)) {
                 is AppResult.Success -> {
                     if (result.value) readRecorded(scope, challenge)
-                    else update(scope) { it.copy(busy = false, error = AppFailure("CARD_SIGNED_BACKEND_REJECTED")) }
+                    else update(scope) { it.copy(error = AppFailure("CARD_SIGNED_BACKEND_REJECTED")) }
                 }
                 is AppResult.Failure -> {
-                    val safeNoSignature = result.error.code in setOf("PIN_INVALID", "PIN_FORMAT_INVALID", "CARD_BLOCKED", "PIN_CHANGE_REQUIRED")
-                    if (safeNoSignature) pending.remove(scope, challenge)
-                    update(scope) { it.copy(busy = false, error = result.error, attempted = !safeNoSignature, uncertain = !safeNoSignature) }
+                    val safe = result.error.code in setOf("PIN_INVALID", "PIN_FORMAT_INVALID", "CARD_BLOCKED", "PIN_CHANGE_REQUIRED")
+                    if (safe) pending.remove(scope, challenge)
+                    update(scope) { it.copy(error = result.error, attempted = !safe, uncertain = !safe) }
                 }
             }
         }
@@ -244,21 +278,25 @@ class ApprovalViewModel(private val route: String, private val requestId: String
         val s = mutable.value; val scope = s.scope ?: return; val challenge = s.challenge ?: return
         if (s.busy || !s.attempted) return
         mutable.update { it.copy(busy = true, error = null) }
-        operation = viewModelScope.launch { readRecorded(scope, challenge) }
+        operation = workScope.launch { readRecorded(scope, challenge) }
     }
     private suspend fun readRecorded(scope: ProjectScope, challenge: DecisionChallenge) {
         when (val result = approvals.recorded(scope, challenge)) {
             is AppResult.Success -> {
                 if (result.value != null) pending.remove(scope, challenge)
-                update(scope) { it.copy(busy = false, recorded = result.value, uncertain = result.value == null,
+                update(scope) { it.copy(busy = false, recorded = result.value, progressConfirmed = false, uncertain = result.value == null,
                     error = if (result.value == null) AppFailure("CARD_SIGNED_BACKEND_REJECTED") else null) }
+                if (result.value != null) when (val fresh = approvals.review(scope, challenge.requestId)) {
+                    is AppResult.Success -> update(scope) { it.copy(review = fresh.value, progressConfirmed = true) }
+                    is AppResult.Failure -> Unit // A failed quorum refresh cannot erase a recorded signature.
+                }
             }
             is AppResult.Failure -> update(scope) { it.copy(busy = false, uncertain = true, error = result.error) }
         }
     }
     private fun work(scope: ProjectScope, block: suspend () -> Unit) {
         mutable.update { it.copy(busy = true, error = null, message = null) }
-        operation = viewModelScope.launch {
+        operation = workScope.launch {
             try { block() }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (failure: ApprovalFailure) { update(scope) { it.copy(error = failure.failure) } }

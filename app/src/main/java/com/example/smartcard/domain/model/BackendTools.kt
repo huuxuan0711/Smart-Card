@@ -22,9 +22,14 @@ data class BackendDirectory(val items:List<BackendRecord> = emptyList(),val card
 data class BackendRequest(val action:BackendAction,val resourceId:String?,val fields:Map<String,String>,val proofBody:String?=null,val acknowledged:Boolean=false)
 data class BackendOutcome(val document:String,val name:String="result.json",val bytes:ByteArray?=null,val secret:CharArray?=null,val resourceId:String?=null,val nextCursor:String?=null)
 object BackendRules {
-    fun permitted(tool:BackendTool,actor:Account,projectId:String?,debug:Boolean=true)=actor.active&&(!tool.admin||actor.isAdmin)&&
-        (!tool.project||projectId!=null&&actor.canRead(projectId))&&(!tool.lab||debug)&&
-        (tool!=BackendTool.DECISION_COMPLETE||projectId!=null&&actor.hasRole(projectId,ProjectRole.APPROVER))
+    fun permitted(tool: BackendTool, actor: Account, projectId: String?, debug: Boolean = true): Boolean {
+        if (!MobileAccess.canUse(actor) || tool.admin || tool.lab && !debug) return false
+        if (tool.project && (projectId == null || !MobileAccess.canRead(actor, projectId))) return false
+        val cardTools = setOf(BackendTool.KEY_NOTICES, BackendTool.PIN_NOTICES, BackendTool.CARD_KEYS, BackendTool.CARD_ARCHIVES,
+            BackendTool.CARD_PHOTO, BackendTool.OWN_QUOTA, BackendTool.QUOTA_CLAIM, BackendTool.PIN_EVENT, BackendTool.DECISION_COMPLETE, BackendTool.QUOTA_RECONCILE, BackendTool.PROJECT_LEDGER)
+        if (tool in cardTools && (projectId == null || !actor.hasRole(projectId, ProjectRole.APPROVER))) return false
+        return true
+    }
     fun reason(fields:Map<String,String>)=fields["reason"]?.trim()?.length in 1..4096
     fun command(request:BackendRequest,actor:Account,projectId:String?,record:BackendRecord?):Boolean {
         if(!permitted(request.action.tool,actor,projectId))return false

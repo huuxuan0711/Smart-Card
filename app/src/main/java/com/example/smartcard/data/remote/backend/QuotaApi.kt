@@ -6,6 +6,7 @@ import org.json.JSONObject
 
 interface QuotaApi {
     suspend fun directory(server: String, token: String, admin: Boolean): QuotaDirectory
+    suspend fun card(server: String, token: String, id: String): RegisteredCard = directory(server, token, false).cards.singleOrNull { it.id == id } ?: throw ApiFailure(AppFailure("FORBIDDEN",403))
     suspend fun balance(server: String, token: String, card: String): QuotaBalance
     suspend fun grants(server: String, token: String, card: String, status: String?, cursor: String?): QuotaPage<QuotaGrant>
     suspend fun ledger(server: String, token: String, admin: Boolean, query: LedgerQuery, cursor: String?): QuotaPage<QuotaTransaction>
@@ -28,12 +29,13 @@ private fun transactionDto(row: JSONObject) = QuotaTransaction(row.getString("tr
 class HttpQuotaApi(private val client: BackendClient) : QuotaApi {
     private suspend fun get(server: String, token: String, path: String) = client.call(server, path, token = token)
     override suspend fun directory(server: String, token: String, admin: Boolean): QuotaDirectory {
-        val cards = HttpApprovalApi(client).cards(get(server, token, "/cards"))
+        val cards = if (admin) HttpApprovalApi(client).cards(get(server, token, "/cards")) else OwnCardsApi(client).quotaCards(server, token).map { it.registered() }
         val users = if (admin) JSONArray(get(server, token, "/users")).let { rows -> (0 until rows.length()).associate { rows.getJSONObject(it).let {
             it.getString("id") to it.getString("username")
         } } } else emptyMap()
         return QuotaDirectory(cards, users)
     }
+    override suspend fun card(server: String, token: String, id: String) = OwnCardsApi(client).card(server, token, id).registered()
     override suspend fun balance(server: String, token: String, card: String) = JSONObject(get(server, token, "/cards/${apiId(card)}/quota")).let {
         QuotaBalance(it.getString("card_id"), uint(it.getString("balance")), it.getLong("as_of"), it.getInt("pending_transactions"), it.getString("sync_status"))
     }

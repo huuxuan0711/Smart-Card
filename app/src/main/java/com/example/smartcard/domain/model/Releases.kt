@@ -2,7 +2,9 @@ package com.example.smartcard.domain.model
 
 data class Artifact(val id: String, val projectId: String, val packageName: String, val versionName: String,
     val versionCode: String, val sha256: String, val certificateSha256: String, val size: Long,
-    val permissions: List<String>, val minSdk: Int?, val targetSdk: Int?)
+    val permissions: List<String>, val minSdk: Int?, val targetSdk: Int?,
+    val uploadedBy: String? = null, val createdAt: Long = 0, val version: Int = 1,
+    val archivedAt: Long? = null, val archiveReason: String? = null)
 data class ReleaseEnvironment(val id: String, val projectId: String, val name: String)
 data class ReleaseDevice(val id: String, val environmentId: String, val name: String, val serial: String, val runnerId: String? = null)
 data class ProjectMember(val id: String, val username: String, val displayName: String?, val roles: Set<ProjectRole>)

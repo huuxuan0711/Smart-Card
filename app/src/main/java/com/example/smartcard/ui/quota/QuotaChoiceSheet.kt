@@ -15,9 +15,9 @@ import kotlinx.coroutines.launch
 
 class QuotaChoiceSheet : BottomSheetDialogFragment() {
     companion object {
-        fun create(kind: String, state: QuotaState, route: String, admin: Boolean) = QuotaChoiceSheet().apply {
+        fun create(kind: String, state: QuotaState, route: String) = QuotaChoiceSheet().apply {
             arguments = Bundle().apply {
-                putString("kind", kind); putString("route", route); putBoolean("admin", admin)
+                putString("kind", kind); putString("route", route)
                 putLong("generation", state.scope?.generation ?: 0); putString("account", state.scope?.accountId)
                 putString("selected", when (kind) { "card" -> state.cardId; "grant" -> state.grantStatus; "type" -> state.ledgerType; else -> state.ledgerStatus } ?: "all")
             }
@@ -32,13 +32,13 @@ class QuotaChoiceSheet : BottomSheetDialogFragment() {
     override fun onViewCreated(view: View, state: Bundle?) {
         val parent = requireParentFragment(); val args = requireArguments()
         val container = (requireActivity().application as ReleasePassApplication).container
-        val route = args.getString("route")!!; val admin = args.getBoolean("admin")
-        val vm = ViewModelProvider(parent, container.quotaFactory(route, admin, parent.arguments?.getString("card_id"), parent.arguments?.getString("grant_id")))[QuotaViewModel::class.java]
+        val route = args.getString("route")!!
+        val vm = ViewModelProvider(parent, container.quotaFactory(route, parent.arguments?.getString("card_id"), parent.arguments?.getString("grant_id")))[QuotaViewModel::class.java]
         val kind = args.getString("kind")!!
         view.findViewById<TextView>(R.id.picker_title).setText(when (kind) { "card" -> R.string.quota_live_choose_card; "type" -> R.string.quota_live_type; else -> R.string.quota_live_status })
         lateinit var adapter: ReleaseRowAdapter
         fun render() {
-            val options = QuotaText.choices(requireContext(), vm.state.value, kind, route, admin)
+            val options = QuotaText.choices(requireContext(), vm.state.value, kind, route)
             val filtered = options.filter { query.isBlank() || it.title.contains(query, true) || it.body.contains(query, true) }
             adapter.submitList(filtered.map { it.copy(selected = it.id == selected) })
             view.findViewById<View>(R.id.picker_empty).isVisible = filtered.isEmpty()

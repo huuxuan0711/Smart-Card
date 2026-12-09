@@ -21,15 +21,13 @@ class ProjectsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val host = requireActivity() as MainActivity
         val model = host.workspaceModel
-        val adapter = ProjectAdapter { id -> if (model.select(id)) host.openHome() }
+        val adapter = ProjectAdapter { id -> if (model.select(id)) view.post { host.navigate("project_overview") } }
         val list = view.findViewById<RecyclerView>(R.id.live_projects_list)
         list.adapter = adapter
         view.findViewById<View>(R.id.projects_tools).setOnClickListener { com.example.smartcard.ui.backend.LiveBackendToolsController.open(host) }
-        view.findViewById<View>(R.id.projects_admin).setOnClickListener { host.navigate("admin") }
         view.findViewById<View>(R.id.projects_profile).setOnClickListener { host.navigate("profile") }
         view.findViewById<View>(R.id.projects_recovery).setOnClickListener { host.navigate("recovery") }
         view.findViewById<View>(R.id.projects_quota).setOnClickListener { host.navigate("quota") }
-        view.findViewById<View>(R.id.projects_quota_admin).setOnClickListener { host.navigate("quota_grants") }
         view.findViewById<View>(R.id.projects_retry).setOnClickListener { model.retryProjects() }
         view.findViewById<View>(R.id.projects_logout).setOnClickListener { model.logout() }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -37,9 +35,8 @@ class ProjectsFragment : Fragment() {
                 adapter.submitList(state.session?.let { account -> state.projects.map { ProjectAdapter.Row(it, account.account, it.id == state.selected?.id) } }.orEmpty())
                 val showState = state.loading || state.error != null || state.projects.isEmpty()
                 view.findViewById<View>(R.id.projects_state).isVisible = showState
-                view.findViewById<View>(R.id.projects_quota).isVisible = !state.loading
-                view.findViewById<View>(R.id.projects_admin).isVisible = !state.loading && state.session?.account?.isAdmin == true
-                view.findViewById<View>(R.id.projects_quota_admin).isVisible = !state.loading && state.session?.account?.isAdmin == true
+                for (id in listOf(R.id.projects_tools, R.id.projects_profile, R.id.projects_quota, R.id.projects_recovery)) view.findViewById<View>(id).isVisible = false
+
                 list.isVisible = !showState
                 view.findViewById<View>(R.id.projects_loading).isVisible = state.loading
                 view.findViewById<View>(R.id.projects_retry).isVisible = !state.loading

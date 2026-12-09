@@ -95,5 +95,9 @@
             android:id="@+id/upload_submit"
             android:text="@string/flow_upload_submit"
             style="@style/Widget.ReleasePass.Button.Primary"/>
+        <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/upload_transfer" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100" android:visibility="gone" />
+        <TextView android:id="@+id/upload_transfer_label" style="@style/Text.ReleasePass.Small" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="12dp" android:visibility="gone" />
+        <TextView android:id="@+id/upload_result" style="@style/Text.ReleasePass.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="12dp" android:visibility="gone" android:accessibilityLiveRegion="polite" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/upload_create_request" style="@style/Widget.ReleasePass.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/title_request_form" android:visibility="gone" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

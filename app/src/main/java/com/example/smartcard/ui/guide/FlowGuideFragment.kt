@@ -64,7 +64,6 @@ class FlowGuideFragment : Fragment(R.layout.fragment_flow_guide) {
             view.findViewById<TextView>(R.id.flow_guide_audience).text = when {
                 account == null -> getString(R.string.flow_public_audience)
                 ui.projectId != null -> getString(R.string.flow_current_audience, LiveUiText.roles(requireContext(), account, ui.projectId))
-                account.isAdmin -> getString(R.string.flow_current_audience, getString(R.string.live_admin))
                 else -> getString(R.string.flow_choose_project_audience)
             }
             rendering = false

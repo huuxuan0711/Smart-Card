@@ -11,7 +11,8 @@ class ArtifactDto(private val json: JSONObject) {
     fun toDomain() = Artifact(json.getString("id"), json.getString("project_id"), json.getString("package_name"),
         json.getString("version_name"), json.getString("version_code"), json.getString("sha256"),
         json.getString("certificate_sha256"), json.getLong("size"), json.getJSONArray("permissions").strings(),
-        json.nullInt("min_sdk"), json.nullInt("target_sdk"))
+        json.nullInt("min_sdk"), json.nullInt("target_sdk"), json.nullString("uploaded_by"), json.optLong("created_at",0),
+        json.optInt("version",1), if(json.isNull("archived_at"))null else json.getLong("archived_at"), json.nullString("archive_reason"))
 }
 class ReleaseDto(private val json: JSONObject) {
     fun toDomain(): ReleaseRequest {
@@ -34,6 +35,8 @@ private fun objects(body: String) = JSONArray(body).let { rows -> (0 until rows.
 
 interface ReleaseApi {
     suspend fun artifacts(server: String, token: String, project: String): List<Artifact>
+    suspend fun allArtifacts(server: String, token: String, project: String): List<Artifact> = artifacts(server,token,project)
+    suspend fun archive(server: String, token: String, artifact: Artifact, reason: String, key: String): Artifact = throw ApiFailure(AppFailure("FEATURE_UNSUPPORTED"))
     suspend fun catalog(server: String, token: String, project: String): ReleaseCatalog
     suspend fun upload(server: String, token: String, project: String, file: File, key: String): Artifact
     suspend fun list(server: String, token: String, project: String): List<ReleaseRequest>
@@ -42,8 +45,24 @@ interface ReleaseApi {
     suspend fun act(server: String, token: String, id: String, revision: Int, action: String, reason: String?, key: String): ReleaseRequest
 }
 class HttpReleaseApi(private val client: BackendClient) : ReleaseApi {
-    override suspend fun artifacts(server: String, token: String, project: String) =
-        objects(client.call(server, "/artifacts?project_id=${apiId(project)}", token = token)).map { ArtifactDto(it).toDomain() }
+    override suspend fun artifacts(server: String, token: String, project: String) = artifactPages(server,token,project,false)
+    override suspend fun allArtifacts(server: String, token: String, project: String) = artifactPages(server,token,project,true)
+    private suspend fun artifactPages(server: String, token: String, project: String, archived: Boolean): List<Artifact> {
+        val result=mutableListOf<Artifact>();val seen=mutableSetOf<String>();var offset=0
+        while(true) {
+            require(offset<=100000)
+            val rows=objects(client.call(server,"/projects/${apiId(project)}/artifacts?include_archived=$archived&limit=100&offset=$offset",token=token)).map { ArtifactDto(it).toDomain() }
+            require(rows.all { it.projectId==project && seen.add(it.id) })
+            result+=rows
+            if(rows.size<100) return result
+            offset+=rows.size
+        }
+    }
+    override suspend fun archive(server: String, token: String, artifact: Artifact, reason: String, key: String): Artifact {
+        val action=if(artifact.archivedAt==null)"archive" else "restore"
+        val body=JSONObject().put("reason",reason).put("expected_version",artifact.version)
+        return ArtifactDto(JSONObject(client.call(server,"/artifacts/${apiId(artifact.id)}/$action","POST",token,body.toString(),key))).toDomain()
+    }
     override suspend fun catalog(server: String, token: String, project: String): ReleaseCatalog {
         val prefix = "/projects/${apiId(project)}"
         val artifacts = artifacts(server, token, project)

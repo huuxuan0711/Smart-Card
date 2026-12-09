@@ -1,23 +1,26 @@
 package com.example.smartcard.core.permissions
 
-import com.example.smartcard.domain.model.Account
-import com.example.smartcard.domain.model.ProjectRole
+import com.example.smartcard.domain.model.*
 
 object RoutePermissions {
-    private val admin = setOf("admin", "members", "admin_cards", "card_detail", "enrollment", "admin_grant", "quota_grants", "policy", "release_control", "audit")
+    private val removed = setOf("admin", "members", "admin_cards", "card_detail", "enrollment", "admin_grant", "quota_grants", "policy", "release_control", "audit")
     private val developer = setOf("request_form", "upload", "rollback")
-    private val approver = setOf("sign", "card", "card_auth", "change_pin")
+    private val approver = setOf("sign", "card_hub", "card", "card_auth", "change_pin", "quota", "quota_claim", "quota_history", "profile", "photo", "receipts", "receipt_detail", "archives")
     fun allows(route: String, account: Account, projectId: String?): Boolean {
-        if (!account.active) return false
-        if (route in setOf("backend_tools", "login", "flow_guide", "projects", "more", "connection", "quota", "quota_claim", "quota_history", "profile", "photo", "receipts", "receipt_detail", "archives", "recovery")) return true
-        if (route in admin) return account.isAdmin
-        if (projectId == null || !account.canRead(projectId)) return false
-        if (route in setOf("card", "card_auth") && account.isAdmin) return true
+        if (!account.active || route in removed) return false
+        if (route in setOf("login", "access_required", "flow_guide")) return true
+        if (!MobileAccess.canUse(account)) return false
+        if (route in setOf("home", "projects", "work", "more", "connection", "backend_tools", "recovery", "change_password"))
+            return projectId == null || MobileAccess.canRead(account, projectId)
+        // Own archived evidence/profile remain available without an active project.
+        if (route in setOf("profile", "photo", "receipts", "receipt_detail", "archives", "quota", "quota_claim", "quota_history") && projectId == null)
+            return account.memberships.any { it.role == ProjectRole.APPROVER }
+        if (projectId == null || !MobileAccess.canRead(account, projectId)) return false
         return when (route) {
             in developer -> account.hasRole(projectId, ProjectRole.DEVELOPER)
             in approver -> account.hasRole(projectId, ProjectRole.APPROVER)
-            "prepare" -> account.hasRole(projectId, ProjectRole.OPERATOR)
-            else -> true
+            "prepare" -> account.hasRole(projectId, ProjectRole.APPROVER)
+            else -> route in setOf("project_overview", "requests", "request_detail", "comparison", "approval_group", "verification", "artifacts", "deployments", "deployment_detail", "history")
         }
     }
 }

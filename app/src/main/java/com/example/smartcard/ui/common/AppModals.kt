@@ -95,22 +95,31 @@ object AppDialogs {
         }
     }
 
-    fun pin(fragment: Fragment, title: Int, body: String, positive: Int = R.string.picker_apply, action: (String) -> Unit) {
+    fun pin(fragment: Fragment, title: Int, body: String, positive: Int = R.string.picker_apply, newPin: Boolean = false, action: (String) -> Unit) {
         val content = fragment.layoutInflater.inflate(R.layout.dialog_card_pin, null)
         content.findViewById<TextView>(R.id.modal_body).text = body
         val input = content.findViewById<TextInputEditText>(R.id.modal_pin)
+        input.filters = arrayOf(android.text.InputFilter.LengthFilter(if (newPin) 6 else 12))
         val field = content.findViewById<TextInputLayout>(R.id.modal_pin_input)
+        field.helperText = fragment.getString(if (newPin) R.string.pin_initial_format else R.string.approval_pin_format)
+        val confirmation = content.findViewById<TextInputEditText>(R.id.modal_pin_confirm)
+        val confirmationField = content.findViewById<TextInputLayout>(R.id.modal_pin_confirm_input)
+        confirmationField.isVisible = newPin
+        if (newPin) { field.setHint(R.string.ew_initial_pin); confirmationField.setHint(R.string.ew_confirm_initial_pin) }
         val dialog = MaterialAlertDialogBuilder(fragment.requireContext()).setTitle(title).setView(content)
             .setNegativeButton(R.string.picker_cancel, null).setPositiveButton(positive, null).create()
-        if (!ModalHost.show(fragment, dialog) { input.text?.clear() }) return
+        if (!ModalHost.show(fragment, dialog) { input.text?.clear(); confirmation.text?.clear() }) return
         var submitted = false
         val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
         input.doAfterTextChanged { field.error = null }
+        confirmation.doAfterTextChanged { confirmationField.error = null }
+        confirmation.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_DONE) { button.performClick(); true } else false }
         button.setOnClickListener {
             if (submitted) return@setOnClickListener
             val value = input.text.toString()
-            if (!value.matches(Regex("[0-9]{6,12}"))) { field.error = fragment.getString(R.string.approval_pin_format); return@setOnClickListener }
-            submitted = true; button.isEnabled = false; input.text?.clear()
+            if (!(if (newPin) com.example.smartcard.domain.model.CardPinPolicy.new(value) else com.example.smartcard.domain.model.CardPinPolicy.existing(value))) { field.error = fragment.getString(if (newPin) R.string.pin_new_format else R.string.approval_pin_format); return@setOnClickListener }
+            if (newPin && value != confirmation.text.toString()) { confirmationField.error = fragment.getString(R.string.pin_confirmation_mismatch); return@setOnClickListener }
+            submitted = true; button.isEnabled = false; input.text?.clear(); confirmation.text?.clear()
             ModalHost.close(fragment, dialog); action(value)
         }
         input.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_DONE) { button.performClick(); true } else false }

@@ -21,7 +21,7 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
         if(!BackendRules.permitted(tool,actor,project,BuildConfig.DEBUG))throw ApiFailure(AppFailure("FORBIDDEN",403))
         if(tool.project&&(projects.state.value.generation!=scope.generation||projects.state.value.selected?.id!=project))throw ApiFailure(AppFailure("SCOPE_CHANGED"))
     }
-    private suspend fun cards(lease:SessionStore.Lease)=JSONArray(api.get(lease.serverUrl,lease.token,"/cards")).let { rows->(0 until rows.length()).map { managedCard(rows.getJSONObject(it)) } }
+    private suspend fun cards(lease:SessionStore.Lease)=OwnCardsApi(api.client).current(lease.serverUrl,lease.token).also { require(it.all { card -> card.ownerId==lease.account.id }) }
     private fun own(card:ManagedCard,actor:Account){if(card.ownerId!=actor.id)throw ApiFailure(AppFailure("FORBIDDEN",403))}
     override suspend fun load(scope:AccountScope,projectId:String?,tool:BackendTool,reference:String?,cursor:String?)=access.execute(scope,tool.admin) { lease->
         guard(scope,projectId,tool,lease.account)
@@ -34,8 +34,11 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
                 val items=(0 until rows.length()).map { index->val row=rows.getJSONObject(index);require(row.getString("project_id")==projectId&&!row.has("balance_before")&&!row.has("balance_after"));publicRecord(row,"type") }
                 BackendDirectory(items,cursor=if(page.isNull("next_cursor"))null else page.getString("next_cursor"))}
             BackendTool.RUNNERS->BackendDirectory(api.rows(s,t,"/runners","name"))
-            BackendTool.KEY_NOTICES,BackendTool.PIN_NOTICES->BackendDirectory(api.rows(s,t,if (tool == BackendTool.KEY_NOTICES) "/cards/key-notices" else "/cards/pin-notices"))
-            BackendTool.CARD_KEYS,BackendTool.CARD_ARCHIVES,BackendTool.CARD_PHOTO,BackendTool.REVOCATION_SYNC->{val cards=cards(lease);BackendDirectory(cards.map { BackendRecord(it.id,it.id,mapOf("owner_id" to it.ownerId,"key_version" to it.keyVersion.toString()),it.ownerId,it.status,it.version) },cards)}
+            BackendTool.KEY_NOTICES,BackendTool.PIN_NOTICES->{
+                val ownIds=cards(lease).filter { it.ownerId==lease.account.id }.map { it.id }.toSet()
+                BackendDirectory(api.rows(s,t,if (tool == BackendTool.KEY_NOTICES) "/cards/key-notices" else "/cards/pin-notices").filter { it.ownerId==lease.account.id || it.fields["card_id"] in ownIds || it.id in ownIds })
+            }
+            BackendTool.CARD_KEYS,BackendTool.CARD_ARCHIVES,BackendTool.CARD_PHOTO,BackendTool.REVOCATION_SYNC->{val cards=cards(lease).filter { it.ownerId == lease.account.id };BackendDirectory(cards.map { BackendRecord(it.id,it.id,mapOf("owner_id" to it.ownerId,"key_version" to it.keyVersion.toString()),it.ownerId,it.status,it.version) },cards)}
             BackendTool.PIN_EVENT->{val cards=cards(lease).filter { it.ownerId==lease.account.id };BackendDirectory(cards.map { BackendRecord(it.id,it.id,emptyMap(),it.ownerId,it.status,it.version) },cards)}
             BackendTool.OWN_QUOTA->BackendDirectory(listOf(publicRecord(JSONObject(api.get(s,t,"/me/quota")),"balance")))
             BackendTool.ENROLLMENT->BackendDirectory(api.rows(s,t,"/users","username").filter { it.fields["active"]=="true" })
@@ -107,10 +110,10 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
         guard(scope,projectId,tool,lease.account)
         val s=lease.serverUrl;val t=lease.token;val id=apiId(record.id)
         val result=when(tool){
-            BackendTool.CARD_KEYS->{val card=cards(lease).single { it.id==record.id };require(lease.account.isAdmin||card.ownerId==lease.account.id)
+            BackendTool.CARD_KEYS->{val card=cards(lease).single { it.id==record.id };require(card.ownerId==lease.account.id)
                 val rows=JSONArray(api.get(s,t,"/cards/$id/keys"));for(i in 0 until rows.length())require(rows.getJSONObject(i).getString("card_id")==record.id)
                 BackendOutcome(rows.toString(2),"keys-${record.id}.json")}
-            BackendTool.CARD_ARCHIVES->{val card=cards(lease).single { it.id==record.id };require(lease.account.isAdmin||card.ownerId==lease.account.id)
+            BackendTool.CARD_ARCHIVES->{val card=cards(lease).single { it.id==record.id };require(card.ownerId==lease.account.id)
                 val offset=cursor?.toIntOrNull() ?: 0;require(offset>=0)
                 val page=JSONObject(api.get(s,t,"/cards/$id/receipt-archives?offset=$offset&limit=30"));require(page.getInt("offset")==offset)
                 val items=page.getJSONArray("items");for(i in 0 until items.length())require(items.getJSONObject(i).getString("card_id")==record.id)
@@ -139,7 +142,7 @@ class DefaultBackendToolsRepository(private val api:BackendToolsApi,private val 
     override suspend fun csv(scope:AccountScope,projectId:String,file:File)=access.execute(scope){lease->guard(scope,projectId,BackendTool.CSV,lease.account)
         try{api.client.download(lease.serverUrl,"/projects/${apiId(projectId)}/history.csv",lease.token,file,ApkFiles.MAX_BYTES);guard(scope,projectId,BackendTool.CSV,lease.account);Unit}catch(error:Throwable){file.delete();throw error}}
     override suspend fun photo(scope:AccountScope,cardId:String)=access.execute(scope){lease->
-        val card=cards(lease).single { it.id==cardId };require(lease.account.isAdmin||card.ownerId==lease.account.id)
+        val card=cards(lease).single { it.id==cardId };require(card.ownerId==lease.account.id)
         api.client.bytes(lease.serverUrl,"/cards/${apiId(cardId)}/profile/photo",token=lease.token).also { require(it.size in 1..32768) }
     }
     override suspend fun verification(scope:AccountScope,projectId:String,requestId:String,file:File,key:String)=access.execute(scope){lease->

@@ -7,9 +7,12 @@ import java.security.MessageDigest
 
 class DefaultPersonalRepository(private val api: AccountFeatureApi, private val access: AccountAccess) : PersonalRepository {
     override suspend fun profile(scope: AccountScope) = access.execute(scope) { api.profile(it.serverUrl,it.token) }
-    override suspend fun cards(scope: AccountScope) = access.execute(scope) { lease -> api.cards(lease.serverUrl,lease.token).filter { it.ownerId==lease.account.id } }
+    override suspend fun cards(scope: AccountScope) = access.execute(scope) { lease -> api.ownCards(lease.serverUrl,lease.token).filter { it.ownerId==lease.account.id } }
     override suspend fun save(scope: AccountScope, draft: ProfileDraft, key: String) = access.execute(scope) { lease ->
         require(AccountFeatureRules.validProfile(draft))
+        val original = api.profile(lease.serverUrl, lease.token)
+        if (!AccountFeatureRules.emailOnly(original, draft)) throw ApiFailure(AppFailure("PROFILE_ADMIN_REQUIRED", 403))
+        if (original.version != draft.version) throw ApiFailure(AppFailure("VERSION_CONFLICT", 409))
         api.saveProfile(lease.serverUrl,lease.token,draft,key).also { require(it.version > draft.version) }
     }
     override suspend fun photo(scope: AccountScope, expectedHash: String) = access.execute(scope) { lease ->
@@ -19,10 +22,9 @@ class DefaultPersonalRepository(private val api: AccountFeatureApi, private val 
             require(hash.equals(expectedHash,true))
         }
     }
-    override suspend fun uploadPhoto(scope: AccountScope, bytes: ByteArray, mime: String, version: Int, key: String) = access.execute(scope) { lease ->
-        require(bytes.size in 1..32768 && mime in setOf("image/jpeg","image/png") && version >= 1)
-        api.uploadPhoto(lease.serverUrl,lease.token,bytes,mime,version,key).also { require(it.version > version && it.photoHash != null) }
-    }
+    // The new admin + owner-consent flow needs a backend contract; the old self-upload must not bypass it.
+    override suspend fun uploadPhoto(scope: AccountScope, bytes: ByteArray, mime: String, version: Int, key: String): AppResult<PersonalProfile> =
+        AppResult.Failure(AppFailure("PROFILE_ADMIN_REQUIRED", 403))
     override suspend fun receipts(scope: AccountScope, cardId: String?, offset: Int) = access.execute(scope) { lease ->
         require(offset >= 0)
         val owned=api.cards(lease.serverUrl,lease.token).filter { it.ownerId==lease.account.id }.map { it.id }
@@ -43,7 +45,7 @@ class DefaultAdministrationRepository(private val api: AccountFeatureApi, privat
         val envs=if(projectId!=null && route in setOf("admin","policy"))api.environments(lease.serverUrl,lease.token,projectId) else emptyList()
         require(envs.all { it.projectId==projectId })
         val result=Administration(users,cards,
-            if(route=="members" && projectId!=null)api.members(lease.serverUrl,lease.token,projectId) else emptyList(),envs,
+            if(route in setOf("members", "enrollment") && projectId!=null)api.members(lease.serverUrl,lease.token,projectId) else emptyList(),envs,
             if(route=="admin")envs.flatMap { api.devices(lease.serverUrl,lease.token,it.id) } else emptyList(),
             if(route=="admin")api.runners(lease.serverUrl,lease.token) else emptyList(),
             if(route=="policy" && projectId!=null)api.apkPolicy(lease.serverUrl,lease.token,projectId) else null,
@@ -60,6 +62,10 @@ class DefaultAdministrationRepository(private val api: AccountFeatureApi, privat
         val needsProject=command.action in setOf(AdminAction.ADD_ROLE,AdminAction.REMOVE_ROLE,AdminAction.APK_POLICY,AdminAction.APPROVAL_POLICY,AdminAction.FREEZE,AdminAction.UNFREEZE,AdminAction.CREATE_ENVIRONMENT,AdminAction.CREATE_DEVICE,AdminAction.BIND_RUNNER)
         if(needsProject && projectId==null)throw ApiFailure(AppFailure("FORM_PROJECT"))
         api.command(lease.serverUrl,lease.token,projectId,command,key)
+        if (command.action == AdminAction.REVOKE_CARD) {
+            val actual = managedCard(org.json.JSONObject(api.get(lease.serverUrl, lease.token, "/cards/${apiId(requireNotNull(command.resource))}")))
+            if (actual.id != command.resource || actual.status != "REVOKED") throw ApiFailure(AppFailure("REVOCATION_UNCONFIRMED", 409))
+        }
         guard(scope,projectId)
     }
 }

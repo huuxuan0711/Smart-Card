@@ -3,6 +3,7 @@
     <com.google.android.material.textfield.TextInputLayout style="@style/Widget.ReleasePass.TextInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/live_search_releases" app:endIconMode="clear_text">
         <com.google.android.material.textfield.TextInputEditText android:id="@+id/release_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:saveEnabled="false" android:importantForAutofill="no"/>
     </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/release_archived" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/backend_include_archived" android:visibility="gone"/>
     <HorizontalScrollView android:id="@+id/release_filters" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton android:id="@+id/release_filter_all" android:layout_width="wrap_content" android:layout_height="wrap_content" style="@style/Widget.ReleasePass.Button.Secondary" android:text="@string/live_filter_all"/>

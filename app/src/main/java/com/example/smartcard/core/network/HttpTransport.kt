@@ -1,6 +1,7 @@
 package com.example.smartcard.core.network
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -64,6 +65,9 @@ open class HttpTransport {
                     connection.readTimeout = 60_000
                     connection.setRequestProperty("Content-Type", "application/octet-stream")
                     connection.setFixedLengthStreamingMode(upload.length())
+                    val progress = currentCoroutineContext()[UploadProgressContext]
+                    var sent = 0L
+                    progress?.report?.invoke(0L,upload.length())
                     upload.inputStream().use { input -> connection.outputStream.use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
@@ -71,6 +75,8 @@ open class HttpTransport {
                             val count = input.read(buffer)
                             if (count < 0) break
                             output.write(buffer, 0, count)
+                            sent += count
+                            progress?.report?.invoke(sent,upload.length())
                         }
                     } }
                 } else if (body != null) {

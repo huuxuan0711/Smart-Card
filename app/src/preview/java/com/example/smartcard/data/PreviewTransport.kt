@@ -45,7 +45,7 @@ internal class PreviewTransport(catalog: String) : HttpTransport() {
         }
         val value: Any? = when {
             route == "/me" -> JSONObject(find("users", account)!!.toString()).put("memberships", JSONArray(
-                listOf("DEVELOPER", "APPROVER", "OPERATOR", "AUDITOR").map { obj("project_id" to project, "project_name" to "Atlas Mobile", "role" to it) }
+                listOf("DEVELOPER", "APPROVER").map { obj("project_id" to project, "project_name" to "Atlas Mobile", "role" to it) }
             ))
             route == "/projects" -> rows("projects")
             route == "/users" -> rows("users")
@@ -54,6 +54,7 @@ internal class PreviewTransport(catalog: String) : HttpTransport() {
             route == "/runners" -> rows("runners")
             route == "/me/profile" -> data.getJSONObject("profile")
             route == "/me/profile/photo" -> null
+            route == "/me/quota-grants" -> rows("grants")
             route == "/me/quota" -> data.getJSONObject("quota")
             route == "/quota-reconciliation" -> obj("reconciliation_required" to false, "version" to 1)
             route == "/me/receipt-archives" -> page(rows("receipts").objects(), query["offset"]?.toIntOrNull() ?: 0, query["limit"]?.toIntOrNull() ?: 30)
@@ -63,6 +64,8 @@ internal class PreviewTransport(catalog: String) : HttpTransport() {
             parts.first() == "release-requests" -> release(parts)
             parts.first() == "approvals" && parts.size == 2 -> find("approvals", parts[1])
             parts.first() == "projects" && parts.getOrNull(1) == project -> when(parts.getOrNull(2)) {
+                "artifacts" -> JSONArray(rows("artifacts").objects().drop(query["offset"]?.toIntOrNull() ?: 0).take(query["limit"]?.toIntOrNull() ?: 100))
+                "work-summary" -> obj("assigned_to_me_pending" to 1,"my_requests_by_status" to obj("DRAFT" to 1),"deployments" to obj("started" to 0,"unknown" to 0),"card_warnings" to obj("key" to 0,"pin" to 0))
                 "members" -> rows("members")
                 "environments" -> rows("environments")
                 "apk-policy" -> obj("package_name" to "com.atlas.mobile", "certificate_sha256" to "a".repeat(64), "version" to 1)

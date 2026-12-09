@@ -16,8 +16,8 @@ class AccountFeatureRulesTest {
         assertNull(validate(AdminCommand(AdminAction.USER_STATE,"member",mapOf("active" to "false"))))
         assertFalse(actor.hasRole("project",ProjectRole.OPERATOR))
         assertFalse(RoutePermissions.allows("change_pin",actor,"project"))
-        assertTrue(RoutePermissions.allows("profile",actor,null))
-        assertTrue(RoutePermissions.allows("recovery",actor,null))
+        assertFalse(RoutePermissions.allows("profile",actor,null))
+        assertFalse(RoutePermissions.allows("recovery",actor,null))
     }
     @Test fun onlyActiveAdminCanMutate() {
         val command=AdminCommand(AdminAction.CREATE_PROJECT,fields=mapOf("name" to "Project"))
